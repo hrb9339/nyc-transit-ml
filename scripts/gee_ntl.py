@@ -21,7 +21,6 @@ Writes:
   data/ntl/hex_ntl.csv                     table for analysis
   data/ntl/viirs_annual_<year>_nyc.tif     raster download (GeoTIFF) for reference
   data/ntl/viirs_recent12_nyc.tif          recent 12-month median raster
-  data/ntl/ntl_web.png + ntl_web.json      colored image + bounds for the website
   data/hexgrid.geojson                     NTL columns added to each hexagon
 
 Usage:
@@ -143,17 +142,6 @@ def main():
     for img, name in ((annual, f"viirs_annual_{year}_nyc.tif"), (recent, "viirs_recent12_nyc.tif")):
         url = img.clip(region).getDownloadURL({"region": region, "scale": scale, "crs": "EPSG:4326", "format": "GEO_TIFF"})
         download(url, OUT / name)
-
-    # Web overlay: log-stretched, smoothed, in Web Mercator so it lines up with the map.
-    vis = annual.resample("bicubic").add(1).log10().visualize(
-        min=0, max=2.5, palette=["000000", "1a0b3d", "5c1a6b", "b8326b", "f0703a", "fbc54a", "fff7d6"]
-    )
-    url = vis.getThumbURL({"region": region, "dimensions": 2048, "crs": "EPSG:3857", "format": "png"})
-    download(url, OUT / "ntl_web.png")
-    (OUT / "ntl_web.json").write_text(json.dumps({
-        "bounds": NYC_BBOX, "source": f"VIIRS DNB annual V2.2 {year}", "units": "nW/cm2/sr",
-        "stretch": "log10(radiance + 1), 0 to 2.5",
-    }))
 
 
 if __name__ == "__main__":

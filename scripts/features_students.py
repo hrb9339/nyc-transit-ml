@@ -13,7 +13,6 @@ enrollment, so the counts are added up directly into the hexagon each point fall
 
 Writes:  data/features/students.csv     one row per hexagon
          data/students/schools.csv      one row per school or college (the points)
-         data/students/students_web.json the points, compact, for the map's Students view
 Usage:   python scripts/features_students.py
 """
 
@@ -176,14 +175,8 @@ def main():
         ],
     )
 
-    web = {
-        "sources": "NCES CCD 2023-24, PSS 2021-22, IPEDS fall 2023",
-        "totals": pts.groupby("kind").students.sum().to_dict(),
-        "points": [[round(r.longitude, 5), round(r.latitude, 5), int(r.students), r.kind, r.name]
-                   for r in pts.itertuples()],
-    }
-    (DATA / "students" / "students_web.json").write_text(json.dumps(web, separators=(",", ":")))
-    print("students by kind:", {k: f"{v:,}" for k, v in web["totals"].items()},
+    totals = pts.groupby("kind").students.sum().to_dict()
+    print("students by kind:", {k: f"{v:,}" for k, v in totals.items()},
           f"total {pts.students.sum():,}; {(out.students > 0).sum()} hexagons with students")
 
 

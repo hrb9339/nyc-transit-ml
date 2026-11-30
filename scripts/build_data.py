@@ -1,4 +1,8 @@
-"""Build subway line + station GeoJSON for the 3D map.
+"""Build the subway lines, stations and network from MTA data.
+
+The stations place each station complex in a hexagon (build_hexgrid.py), the network gives
+station-to-station travel times (features_midtown.py, features_network.py), and the lines are
+drawn on the report's maps (make_figures.py).
 
 Sources:
   - MTA static GTFS (track shapes + official route colors)
@@ -7,7 +11,7 @@ Sources:
 
 Usage:  python scripts/build_data.py
 Writes: data/subway-lines.geojson, data/subway-stations.geojson,
-        data/network.json (track segments used to place live trains)
+        data/network.json (stops, track segments and scheduled station-to-station times)
 """
 
 import csv
@@ -100,7 +104,7 @@ def nearest_index(coords, lon, lat, start):
 
 
 def build_network(zf):
-    """Station-to-station track segments for placing live trains.
+    """Station-to-station track segments: scheduled travel time (used for the travel-time features) and track shape.
 
     stops:    stop_id (with N/S suffix, as used by the realtime feed) -> [lon, lat, name]
     segments: "A|B" -> [scheduled travel seconds, [[lon, lat], ...] following the track]

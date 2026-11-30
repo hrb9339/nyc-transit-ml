@@ -14,12 +14,10 @@ This is the time-of-day profile of the model's target. It is not a model input,
 so it is written to data/ridership/, not data/features/.
 
 Writes:  data/ridership/station_hourly.csv  one row per complex and day type, 24 hour columns
-         data/ridership/hourly_web.json     the same, compact, for the map's Ridership view
 Usage:   python scripts/features_ridership_hourly.py [--months 6]
 """
 
 import argparse
-import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
@@ -129,26 +127,7 @@ def main():
         script="features_ridership_hourly.py",
     )
 
-    # Compact version for the browser: one entry per complex, 24 values per day type.
-    web = {
-        "period": period,
-        "days": {t: int(n_days[t]) for t in DAY_TYPES},
-        "source": f"MTA Subway Hourly Ridership (data.ny.gov {DS})",
-        "citywide": {t: [round(v) for v in st[st.day_type == t][HOURS].sum()] for t in DAY_TYPES},
-        "complexes": [],
-    }
-    for cid, g in st.groupby("station_complex_id", sort=False):
-        r = g.iloc[0]
-        entry = {"id": cid, "name": r.station_complex, "lon": round(r.longitude, 5), "lat": round(r.latitude, 5)}
-        for t in DAY_TYPES:
-            row = g[g.day_type == t]
-            entry[t] = [round(v) for v in row[HOURS].iloc[0]] if len(row) else [0] * 24
-        web["complexes"].append(entry)
-    out = DATA / "ridership" / "hourly_web.json"
-    out.write_text(json.dumps(web, separators=(",", ":")))
-    print(f"wrote {out.relative_to(DATA.parent)}: {len(web['complexes'])} complexes")
-
-    wk = pd.Series(web["citywide"]["weekday"])
+    wk = st[st.day_type == "weekday"][HOURS].sum().round().reset_index(drop=True)
     print(f"Citywide weekday entries: {wk.sum():,.0f}; busiest hour {wk.idxmax():02d}:00 ({wk.max():,.0f})")
 
 

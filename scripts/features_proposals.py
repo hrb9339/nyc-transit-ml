@@ -13,7 +13,7 @@ Alignments are approximate and taken from OpenStreetMap:
   - Utica Avenue line: a long-proposed extension of the 3/4 trains south from
     Crown Heights-Utica Av, drawn along Utica Avenue itself (the street the tunnel would follow).
 
-Writes:  data/proposals.geojson                  the three lines, for the map
+Writes:  data/proposals.geojson                  the three lines (used by validate_external.py)
          data/features/proposals.csv             distance from each hexagon center to each line
 Usage:   python scripts/features_proposals.py
 """
