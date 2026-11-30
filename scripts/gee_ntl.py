@@ -18,7 +18,6 @@ Per hexagon (land part only, from data/hexgrid_land.geojson):
   ntl_recent_mean / ntl_recent_sum   same, from the recent 12-month median
 
 Writes:
-  data/ntl/hex_ntl.csv                     table for analysis
   data/ntl/viirs_annual_<year>_nyc.tif     raster download (GeoTIFF) for reference
   data/ntl/viirs_recent12_nyc.tif          recent 12-month median raster
   data/hexgrid.geojson                     NTL columns added to each hexagon
@@ -29,7 +28,6 @@ Usage:
 """
 
 import argparse
-import csv
 import json
 import urllib.request
 from pathlib import Path
@@ -113,7 +111,6 @@ def main():
     main_stats = stats(annual, hexes, scale)
     recent_stats = stats(recent, hexes, scale)
 
-    rows = []
     grid = json.loads((DATA / "hexgrid.geojson").read_text())
     for f in grid["features"]:
         p = f["properties"]
@@ -123,20 +120,12 @@ def main():
         ntl["ntl_recent_sum"] = round(r["ntl_sum"], 3) if r.get("ntl_sum") is not None else None
         ntl["ntl_density"] = round(ntl["ntl_sum"] / p["land_km2"], 3) if ntl.get("ntl_sum") is not None else None
         p.update(ntl)
-        rows.append({
-            "hex_id": p["hex_id"], "borough": p["borough"], "center_lon": p["center"][0], "center_lat": p["center"][1],
-            "land_km2": p["land_km2"], "stations": p["stations"], "nearest_station_m": p["nearest_station_m"], **ntl,
-        })
 
-    with open(OUT / "hex_ntl.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
-    print(f"  saved data/ntl/hex_ntl.csv ({len(rows)} hexagons)")
     grid["metadata"] = {"ntl_source": f"VIIRS DNB annual V2.2 {year} (average_masked)",
                         "ntl_recent_source": f"VIIRS DNB monthly VCMSLCFG median {recent_label}",
                         "units": "nW/cm2/sr", "lit_threshold": LIT, "bright_threshold": BRIGHT}
     (DATA / "hexgrid.geojson").write_text(json.dumps(grid, separators=(",", ":")))
+    print(f"  added the night-light columns to data/hexgrid.geojson ({len(grid['features'])} hexagons)")
 
     print("Downloading rasters...")
     for img, name in ((annual, f"viirs_annual_{year}_nyc.tif"), (recent, "viirs_recent12_nyc.tif")):

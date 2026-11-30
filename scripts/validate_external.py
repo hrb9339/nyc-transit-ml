@@ -14,9 +14,8 @@ B. THE MTA'S OWN EVALUATION. The MTA 2025-2044 20-Year Needs Assessment, Appendi
    need map and our opportunity scores rate each project's area, and whether projects the
    MTA forecasts more new riders for also score higher with us.
 
-Writes:  data/model/published/mta_2045_projects.csv   parsed MTA metrics + where each project is
-         data/model/results/external_planned_lines.csv
-         data/model/results/external_mta_projects.csv
+Writes:  data/model/results/external_planned_lines.csv
+         data/model/results/external_mta_projects.csv   parsed MTA metrics next to our scores
          data/model/results/external_summary.md
 Usage:   python scripts/validate_external.py   (after gap_score.py; needs data/raw/NewYork.osm.pbf and the
          MTA PDF, downloaded on first run)
@@ -33,13 +32,12 @@ import shapely
 from scipy.stats import spearmanr
 from shapely.geometry import LineString, MultiLineString, MultiPoint, Point
 
-from features_common import DATA, FEATURES, MODEL_DIR, RAW, UTM, fetch, load_hexes
+from features_common import DATA, FEATURES, RAW, UTM, fetch, load_hexes
 from modeling import OUT
 
 MTA_PDF_URL = "https://future.mta.info/documents/20-YearNeedsAssessment_ComparativeEvaluation.pdf"
 MTA_PDF = RAW / "research" / "mta_20yr_comparative_evaluation.pdf"
 MANHATTAN = (-74.03, 40.70, -73.90, 40.88)
-PUBLISHED = MODEL_DIR / "published"
 NEAR_M = 800
 DRAWS = 20_000
 SEED = 0
@@ -214,7 +212,6 @@ def planned_lines(cand, gh, prop_hex):
 # ---------------------------------------------------------------- B. MTA projects
 
 def main():
-    PUBLISHED.mkdir(parents=True, exist_ok=True)
     pages = mta_pages()
     hexes = load_hexes()
     gh = pd.read_csv(OUT / "gap_hexes.csv")
@@ -246,7 +243,7 @@ def main():
     need_pct = {w: gh[f"gap_need_{w}"].fillna(0).rank(pct=True) for w in ("night", "day")}
     top50 = set(elig.new_riders.nlargest(50).index)
 
-    rows, located = [], []
+    rows = []
     for name in PROJECTS:
         g = geoms[name]
         if g is None:
@@ -255,7 +252,6 @@ def main():
         g_utm = gpd.GeoSeries([g], crs="EPSG:4326").to_crs(UTM).iloc[0]
         ids = hexes.hex_id[centers.distance(g_utm) <= NEAR_M].tolist()
         c_ids = [i for i in ids if i in elig.index]
-        located.append({"project": name, "geometry": g})
         rows.append({
             "project": name, "hexagons": len(ids),
             "share_with_station_already": round(1 - sum(i in cand.index for i in ids) / max(len(ids), 1), 3),
@@ -269,17 +265,6 @@ def main():
         })
     ours = pd.DataFrame(rows)
     proj = mta.merge(ours, on="project")
-    gpd.GeoDataFrame(located, crs="EPSG:4326").to_file(PUBLISHED / "mta_2045_projects.geojson", driver="GeoJSON")
-    keep_mta = ["project", "pdf_page", "location_stated", "daily_ridership_2045", "new_daily_riders_2045",
-                "riders_from_equity_areas_2045", "share_riders_equity_areas", "minutes_saved_per_trip",
-                "construction_cost_musd_2027"]
-    info = ("MTA 2025-2044 20-Year Needs Assessment, Appendix 06 Comparative Evaluation: potential expansion\n"
-            f"projects inside NYC that add stations. Parsed from the PDF text by scripts/validate_external.py\n"
-            f"on {date.today().isoformat()}. Source: {MTA_PDF_URL}\n"
-            "pdf_page = page of the 37-page appendix PDF; location_stated = the document's own words.\n"
-            "Skipped projects: " + "; ".join(f"{k} ({v})" for k, v in SKIPPED.items()) + "\n")
-    (PUBLISHED / "mta_2045_projects_info.txt").write_text(info, encoding="utf-8")
-    proj[keep_mta].to_csv(PUBLISHED / "mta_2045_projects.csv", index=False, lineterminator="\n")
     proj.round(3).to_csv(OUT / "external_mta_projects.csv", index=False)
 
     # Do the MTA's forecasts and our scores agree across projects?
