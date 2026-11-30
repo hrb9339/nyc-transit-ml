@@ -1,0 +1,17 @@
+Schools and colleges in NYC with enrollment (one row per school or college)
+Built 2026-11-20 by scripts/features_students.py
+
+Sources:
+  - NCES Common Core of Data school directory 2023-24, via Urban Institute Education Data API: https://nces.ed.gov/ccd/files.asp
+  - NCES Private School Universe Survey 2021-22 (pss2122_pu): https://nces.ed.gov/surveys/pss/pssdata.asp
+  - IPEDS HD2023, EF2023A and EF2023A_DIST (Fall 2023 enrollment): https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx
+
+Columns:
+  school_id: source and id (ccd: NCES school id, pss: PSS PPIN, ipeds: IPEDS UNITID)
+  name: school or institution name
+  kind: public, charter, private (K-12) or college
+  latitude: location (source)
+  longitude: location (source)
+  students: enrollment (colleges: excluding students enrolled only online)
+  year: school year of the enrollment count
+  hex_id: hexagon the point falls in (blank = outside the grid)

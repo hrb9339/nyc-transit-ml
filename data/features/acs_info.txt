@@ -1,0 +1,46 @@
+Income, cars and commuting per hexagon (ACS 2020-2024 5-year, tracts spread via 2020 blocks)
+Built 2026-11-17 by scripts/features_acs.py
+
+Sources:
+  - ACS summary file documentation: https://www.census.gov/programs-surveys/acs/data/summary-file.html
+  - ACS 2020-2024 5-year, table B01003: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat
+  - ACS 2020-2024 5-year, table B01001: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01001.dat
+  - ACS 2020-2024 5-year, table B19013: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b19013.dat
+  - ACS 2020-2024 5-year, table B25064: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25064.dat
+  - ACS 2020-2024 5-year, table B17001: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b17001.dat
+  - ACS 2020-2024 5-year, table B23025: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b23025.dat
+  - ACS 2020-2024 5-year, table B08201: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08201.dat
+  - ACS 2020-2024 5-year, table B25003: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25003.dat
+  - ACS 2020-2024 5-year, table B08301: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08301.dat
+  - ACS 2020-2024 5-year, table B08303: https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b08303.dat
+  - 2020 Census blocks (TIGER/Line tabblock20, POP20 and HOUSING20 used as weights): https://www.census.gov/cgi-bin/geo/shapefiles/index.php?year=2020&layergroup=Blocks
+
+Columns:
+  hex_id: hexagon id (matches data/hexgrid.geojson)
+  acs_population: people (ACS estimate, B01003)
+  households: households (B08201)
+  workers: workers 16+ (B08301)
+  median_hh_income: median household income, 2024 dollars (household-weighted mean of tract medians, B19013)
+  median_gross_rent: median gross rent per month, dollars (household-weighted mean of tract medians, B25064)
+  share_below_poverty: share of people below the poverty line (B17001)
+  unemployment_rate: unemployed / civilian labor force (B23025)
+  share_no_vehicle: share of households with no car (B08201)
+  share_renters: share of occupied homes that are rented (B25003)
+  share_under18: share of people under 18 (B01001)
+  share_65plus: share of people 65 and over (B01001)
+  share_commute_transit: share of workers commuting by public transit, excluding taxi (B08301)
+  share_commute_subway: share of workers commuting by subway or elevated rail (B08301)
+  share_commute_bus: share of workers commuting by bus (B08301)
+  share_commute_rail: share of workers commuting by long-distance/commuter rail, e.g. LIRR (B08301)
+  share_commute_drive_alone: share of workers driving alone (B08301)
+  share_commute_walk_bike: share of workers walking or cycling (B08301)
+  share_work_from_home: share of workers working from home (B08301)
+  share_commute_60min_plus: share of commuters (not working from home) traveling 60+ minutes (B08303)
+  transit_commuters: workers commuting by public transit (count)
+  no_vehicle_households: households with no car (count)
+
+Notes:
+  Shares and medians are blank where the hexagon has fewer than 50 people, households or workers (parks, airports, industrial areas): too few for a meaningful value.
+  ACS values are survey estimates with margins of error, and spreading tracts to blocks assumes people in a tract are alike. Treat small differences between neighbouring hexagons as noise.
+  The 2020-2024 survey period includes COVID; work-from-home is higher than before 2020.
+  share_commute_subway is partly an outcome of having a subway nearby. Fine as an input for describing demand, but it leaks the answer if used to predict ridership at existing stations; share_no_vehicle and income are safer inputs.

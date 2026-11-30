@@ -62,7 +62,7 @@ class Data:
 
 
 def _read(path, **kw):
-    return pd.read_csv(path, comment="#", **kw)
+    return pd.read_csv(path, **kw)
 
 
 def load_data():
@@ -155,7 +155,7 @@ def feature_groups(hex_feats, ws_feats=(), net_feats=()):
     for name, table in tables.items():
         if not (FEATURES / f"{table}.csv").exists():   # e.g. no night-light trend on other grid sizes
             continue
-        header = pd.read_csv(FEATURES / f"{table}.csv", comment="#", nrows=0).columns
+        header = pd.read_csv(FEATURES / f"{table}.csv", nrows=0).columns
         groups[name] = [c for c in header if c in hex_feats]
     groups["night light 2025"] = [c for c in ["ntl_mean", "ntl_sum", "ntl_density", "lit_pixels", "bright_pixels"]
                                   if c in hex_feats]

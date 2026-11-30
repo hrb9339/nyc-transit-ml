@@ -1,22 +1,3 @@
-# Population and jobs per hexagon (2020 Census blocks + LODES)
-# Built 2026-11-11 by scripts/features_demographics.py
-#
-# Sources:
-#   - 2020 Census block population (TIGER/Line tabblock20, POP20): https://www.census.gov/cgi-bin/geo/shapefiles/index.php?year=2020&layergroup=Blocks
-#   - LODES8 Workplace Area Characteristics, total jobs per block (C000), 2021: https://lehd.ces.census.gov/data/#lodes
-#
-# Columns:
-#   hex_id: hexagon id (matches data/hexgrid.geojson)
-#   population: 2020 Census population allocated to the hexagon
-#   jobs: LODES8 WAC total jobs (2021) allocated to the hexagon
-#   pop_density: population / land_km2
-#   job_density: jobs / land_km2
-#
-# Notes:
-#   A block's population and jobs are split across every hexagon it overlaps, in proportion to the share of the block's area in each one (assumes people/jobs are spread evenly within a block).
-#   Blocks are small (often a single city block), so this is a close approximation, not exact.
-#   Areas computed in UTM 18N (EPSG:32618) on the shoreline-clipped hexagons.
-#
 hex_id,population,jobs,pop_density,job_density
 r001c001,938,18,2103.1,40.4
 r001c002,540,34,2934.8,184.8

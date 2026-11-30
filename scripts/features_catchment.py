@@ -124,16 +124,16 @@ def main():
     tree = cKDTree(np.column_stack([x[keep], y[keep]]))
 
     cols = pd.read_csv(MODEL / "feature_columns.csv")
-    hex_feats = pd.read_csv(FEATURES / "hex_features.csv", comment="#")
+    hex_feats = pd.read_csv(FEATURES / "hex_features.csv")
     use = [c for c in cols[cols.role == "feature"].column if c in hex_feats.columns
            and c not in ("other_stations_1km", "nearest_other_station_m")]
     feats = hex_feats[["hex_id", *use]]
     hexes = load_hexes()
-    schools = pd.read_csv(DATA / "students" / "schools.csv", comment="#")
+    schools = pd.read_csv(DATA / "students" / "schools.csv")
 
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#", dtype={"station_complex_id": str})
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     sc = sc[sc.transit_mode == "subway"]
-    cand = pd.read_csv(MODEL / "candidates.csv", comment="#")[["hex_id"]].merge(
+    cand = pd.read_csv(MODEL / "candidates.csv")[["hex_id"]].merge(
         hex_feats[["hex_id", "center_lon", "center_lat"]], on="hex_id")
 
     print(f"Walking catchments ({WALK_M} m): {len(sc)} stations, {len(cand)} candidate hexagons...")

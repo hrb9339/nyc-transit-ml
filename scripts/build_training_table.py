@@ -28,7 +28,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from features_common import DATA, FEATURES, GRID, MODEL_DIR, RAW, UTM, load_hexes, write_features
+from features_common import DATA, FEATURES, GRID, MODEL_DIR, RAW, UTM, load_hexes, read_info, write_features
 
 MODEL = MODEL_DIR
 WALK_M = 800
@@ -73,12 +73,10 @@ def local_dijkstra(graph, start, limit):
 
 
 def column_descriptions():
-    """'name: meaning' lines from the merged file's header."""
+    """'name: meaning' lines from the merged file's explanation (hex_features_info.txt)."""
     desc = {}
-    for line in open(FEATURES / "hex_features.csv", encoding="utf-8"):
-        if not line.startswith("#"):
-            break
-        body = line[1:].strip()
+    for line in read_info(FEATURES / "hex_features.csv"):
+        body = line.strip()
         if ": " in body and body.split(": ")[0].isidentifier():
             name, meaning = body.split(": ", 1)
             desc.setdefault(name, meaning)
@@ -96,9 +94,9 @@ def competition(px, py, sx, sy, exclude_self):
 
 
 def main():
-    hexes = pd.read_csv(FEATURES / "hex_features.csv", comment="#")
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#")
-    tt = pd.read_csv(DATA / "ridership" / "station_travel_time.csv", comment="#")
+    hexes = pd.read_csv(FEATURES / "hex_features.csv")
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv")
+    tt = pd.read_csv(DATA / "ridership" / "station_travel_time.csv")
     desc = column_descriptions()
 
     excluded = {c: reason for cols, reason in EXCLUDED.values() for c in cols}

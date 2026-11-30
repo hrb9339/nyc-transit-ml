@@ -1,36 +1,3 @@
-# Subway ridership per station complex, 2025 (training target)
-# Built 2026-11-17 by scripts/features_station_complexes.py
-#
-# Sources:
-#   - MTA Subway Hourly Ridership: Beginning 2025 (data.ny.gov 5wq4-mkjj): https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj
-#   - MTA Subway Hourly Ridership: 2017-2019 (data.ny.gov t69i-h2me): https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2017-2019/t69i-h2me
-#   - MTA Subway Hourly Ridership: 2020-2024 (data.ny.gov wujg-7c2s): https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2020-2024/wujg-7c2s
-#
-# Columns:
-#   station_complex_id: MTA station complex id
-#   station_complex: station complex name (lines in brackets)
-#   borough: borough
-#   transit_mode: subway or staten_island_railway
-#   latitude: complex location (MTA)
-#   longitude: complex location (MTA)
-#   hex_id: hexagon the complex falls in (matches data/hexgrid.geojson)
-#   weekday_riders: mean entries per ordinary weekday, 2025
-#   weekday_riders_median: median entries per ordinary weekday, 2025 (robust to closures)
-#   weekday_transfers: mean free transfers counted per weekday, 2025
-#   saturday_riders: mean entries per Saturday, 2025
-#   sunday_riders: mean entries per Sunday, 2025
-#   weekday_riders_2019: mean entries per ordinary weekday, 2019 (pre-COVID baseline)
-#   recovery_vs_2019: weekday_riders / weekday_riders_2019
-#   days_with_data: days in 2025 with any ridership recorded
-#
-# Notes:
-#   Ridership = entries (OMNY taps + MetroCard swipes), not exits. Free transfers into the subway from buses or other lines are counted in 'transfers', which are part of ridership.
-#   Averages over 2025 (and 2019 for the baseline); US federal holidays are dropped from the weekday average.
-#   Staten Island Railway fares are collected only at St George and Tompkinsville, so the other SIR stations show little or no ridership (transit_mode = staten_island_railway). Treat them separately in the model.
-#   Roosevelt Island Tramway rows are excluded.
-#   Averages count only days with data, so a station closed for part of the year (the Rockaway A/S stations were shut for months in 2025) gets its average over open days; see days_with_data.
-#   Complexes that opened, closed or were renumbered after the baseline year have no baseline value.
-#
 station_complex_id,station_complex,borough,transit_mode,latitude,longitude,hex_id,weekday_riders,weekday_riders_median,weekday_transfers,saturday_riders,sunday_riders,weekday_riders_2019,recovery_vs_2019,days_with_data
 611,"Times Sq-42 St/Port Authority Bus Terminal (1,2,3,7,A,C,E,N,Q,R,W,S)",Manhattan,subway,40.755745,-73.98758,r039c026,147887.0,149028.0,1658.0,111091.0,89968.0,203986.0,0.725,354
 610,"Grand Central-42 St (4,5,6,7,S)",Manhattan,subway,40.75199,-73.977356,r039c027,119396.0,123327.0,1169.0,62369.0,49607.0,157929.0,0.756,354

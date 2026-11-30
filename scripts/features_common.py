@@ -1,10 +1,11 @@
 """Shared helpers for the per-hexagon feature scripts (scripts/features_*.py).
 
 Every feature table is written to data/features/<name>.csv, one row per hexagon,
-keyed by hex_id. The top of each file is a block of '#' comment lines giving the
-title, the data sources with links, and what every column means. Read with:
+keyed by hex_id. The CSV holds only the data (a header row, then the rows); the title,
+the data sources with links and what every column means are in data/features/<name>_info.txt.
+Read with:
 
-    pandas.read_csv("data/features/<name>.csv", comment="#")
+    pandas.read_csv("data/features/<name>.csv")
 """
 
 import json
@@ -95,8 +96,21 @@ def overpass(query, cache):
     raise RuntimeError("all Overpass servers failed")
 
 
+def info_path(csv_path):
+    """The text file that explains a CSV: data/x/<name>.csv -> data/x/<name>_info.txt."""
+    csv_path = Path(csv_path)
+    return csv_path.with_name(f"{csv_path.stem}_info.txt")
+
+
+def read_info(csv_path):
+    """Lines of a CSV's _info.txt (empty if it has none)."""
+    p = info_path(csv_path)
+    return p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+
+
 def write_features(df, name, title, sources, columns, notes=(), path=None, script=None):
-    """Write `df` to data/features/<name>.csv (or `path`) with a commented header.
+    """Write `df` to data/features/<name>.csv (or `path`), data only, and its explanation
+    (title, sources, column meanings, notes) to <name>_info.txt next to it.
 
     sources: list of (description, url)
     columns: dict of column name -> meaning (every column in df must be listed)
@@ -107,17 +121,16 @@ def write_features(df, name, title, sources, columns, notes=(), path=None, scrip
     if missing:
         raise ValueError(f"columns without a description: {missing}")
     script = script or f"features_{name}.py"
-    lines = [f"# {title}", f"# Built {date.today().isoformat()} by scripts/{script}", "#", "# Sources:"]
-    lines += [f"#   - {desc}: {url}" for desc, url in sources]
-    lines += ["#", "# Columns:"]
-    lines += [f"#   {col}: {columns[col]}" for col in df.columns]
+    lines = [title, f"Built {date.today().isoformat()} by scripts/{script}", "", "Sources:"]
+    lines += [f"  - {desc}: {url}" for desc, url in sources]
+    lines += ["", "Columns:"]
+    lines += [f"  {col}: {columns[col]}" for col in df.columns]
     if notes:
-        lines += ["#", "# Notes:"] + [f"#   {n}" for n in notes]
-    lines.append("#")
+        lines += ["", "Notes:"] + [f"  {n}" for n in notes]
 
     path = Path(path) if path else FEATURES / f"{name}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
-        df.to_csv(f, index=False, lineterminator="\n")
-    print(f"wrote {path.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns")
+    info_path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    df.to_csv(path, index=False, lineterminator="\n")
+    print(f"wrote {path.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns "
+          f"(explained in {info_path(path).name})")

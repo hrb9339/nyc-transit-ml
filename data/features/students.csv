@@ -1,27 +1,3 @@
-# Students per hexagon: K-12 (public, charter, private) and college enrollment
-# Built 2026-11-20 by scripts/features_students.py
-#
-# Sources:
-#   - NCES Common Core of Data school directory 2023-24 (public and charter enrollment): https://nces.ed.gov/ccd/files.asp
-#   - NCES Private School Universe Survey 2021-22: https://nces.ed.gov/surveys/pss/pssdata.asp
-#   - IPEDS Fall 2023 enrollment (EF2023A, EF2023A_DIST) and institution locations (HD2023): https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx
-#
-# Columns:
-#   hex_id: hexagon id (matches data/hexgrid.geojson)
-#   students_k12_public: students enrolled in public and charter schools in the hexagon (CCD 2023-24)
-#   students_k12_private: students enrolled in private schools in the hexagon (PSS 2021-22)
-#   students_college: college students in the hexagon (IPEDS fall 2023, excluding online-only)
-#   students: students_k12_public + students_k12_private + students_college
-#   k12_schools: K-12 schools (public, charter, private) located in the hexagon
-#   college_campuses: IPEDS institutions located in the hexagon
-#   student_density: students / land_km2
-#
-# Notes:
-#   Each school counts where it is, not where its students live.
-#   Several schools sharing one building (common in NYC) are separate rows at the same point.
-#   IPEDS reports each institution at one address, so multi-campus colleges put all their students at the main campus (e.g. Fordham's Lincoln Center students are counted at Rose Hill; Touro and Pace students at other campuses, some outside NYC, are counted at the NYC address). CUNY colleges are separate institutions, so they are placed correctly.
-#   Points list with names: data/students/schools.csv.
-#
 hex_id,students_k12_public,students_k12_private,students_college,students,k12_schools,college_campuses,student_density
 r001c001,0,0,0,0,0,0,0.0
 r001c002,0,0,0,0,0,0,0.0

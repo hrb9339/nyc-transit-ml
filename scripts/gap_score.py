@@ -60,7 +60,7 @@ def deficit(walk_m):
 
 
 def window_targets(train):
-    h = pd.read_csv(DATA / "ridership" / "station_hourly.csv", comment="#", dtype={"station_complex_id": str})
+    h = pd.read_csv(DATA / "ridership" / "station_hourly.csv", dtype={"station_complex_id": str})
     h = h[h.day_type == "weekday"].set_index("station_complex_id")
     out = pd.DataFrame(index=h.index)
     for w, hrs in WINDOWS.items():
@@ -108,13 +108,13 @@ def main():
     graph = csr_matrix((g["data"], g["indices"], g["indptr"]), shape=(len(x), len(x)))
     keep_ids = np.flatnonzero(keep)
     tree = cKDTree(np.column_stack([x[keep], y[keep]]))
-    hexf = pd.read_csv(FEATURES / "hex_features.csv", comment="#")
+    hexf = pd.read_csv(FEATURES / "hex_features.csv")
     cand = cand.merge(hexf[["hex_id", "center_lon", "center_lat"]], on="hex_id", how="left")
     polys, _ = catchments(cand.center_lon.values, cand.center_lat.values, graph, x, y, tree, keep_ids)
     polys = gpd.GeoSeries(polys, crs="EPSG:32618")
     areas = polys.area.to_numpy()
     cx, cy = to_utm(cand.center_lon.values, cand.center_lat.values)
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#", dtype={"station_complex_id": str})
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     sc = sc[sc.station_complex_id.isin(train.station_complex_id)]
     sx, sy = to_utm(sc.longitude.values, sc.latitude.values)
     final = clone(est).fit(train[cols], windows["daily_2025"])
@@ -149,9 +149,9 @@ def main():
     cand["pick"] = cand.hex_id.map(dict(zip(pick_df.hex_id, pick_df.pick)))
 
     # ---------------- need: every hexagon, night and day
-    demo = pd.read_csv(FEATURES / "demographics.csv", comment="#")
-    stud = pd.read_csv(FEATURES / "students.csv", comment="#")[["hex_id", "students"]]
-    walk = pd.read_csv(FEATURES / "walk.csv", comment="#")[["hex_id", "walk_to_entrance_m"]]
+    demo = pd.read_csv(FEATURES / "demographics.csv")
+    stud = pd.read_csv(FEATURES / "students.csv")[["hex_id", "students"]]
+    walk = pd.read_csv(FEATURES / "walk.csv")[["hex_id", "walk_to_entrance_m"]]
     hx = hexf[["hex_id", "borough", "land_km2"]].merge(demo[["hex_id", "population", "jobs"]], on="hex_id") \
         .merge(stud, on="hex_id").merge(walk, on="hex_id")
     hx["deficit"] = deficit(hx.walk_to_entrance_m).round(3)

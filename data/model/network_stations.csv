@@ -1,26 +1,3 @@
-# Subway network position of each station complex
-# Built 2026-11-29 by scripts/features_network.py
-#
-# Sources:
-#   - MTA subway GTFS (weekday schedule): https://new.mta.info/developers
-#   - MTA Subway Stations (GTFS stop -> station complex): https://data.ny.gov/Transportation/MTA-Subway-Stations/39hk-dx4f
-#   - Subway travel-time graph: data/network.json via features_midtown.subway_graph: data/network.json
-#   - Catchment jobs: data/model/catchment_stations.csv: data/model/catchment_stations.csv
-#
-# Columns:
-#   station_complex_id: MTA station complex id
-#   net_routes: routes serving the complex on weekdays 6 am-9 pm (GTFS)
-#   net_stations: stations (GTFS parent stops) in the complex
-#   net_transfer: 1 if the complex joins 2+ stations
-#   net_peak_trains_hr: weekday trains stopping per hour 7-10 am, both directions, all platforms
-#   net_daily_trains: weekday trains stopping, whole day, all platforms
-#   net_reach_30min: station complexes reachable within a 30-minute scheduled ride (transfers within 300 m: walk + 3 min)
-#   net_jobs_30min: jobs within 800 m of the complexes reachable within 30 minutes (summed)
-#
-# Notes:
-#   Reach counts include the complex itself.
-#   Overlapping catchments are counted once per reachable complex (an index, not a head count).
-#
 station_complex_id,net_routes,net_stations,net_transfer,net_peak_trains_hr,net_daily_trains,net_reach_30min,net_jobs_30min
 611,12,5,1,264.0,4262,280.0,11194557.0
 610,5,3,1,157.3,2346,257.0,11049430.0

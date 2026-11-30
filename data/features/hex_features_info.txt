@@ -1,6 +1,6 @@
 All per-hexagon features for the NYC transit-gap project, one row per hexagon
 Built 2026-11-20 by scripts/features_merge.py from the tables listed below
-Data: data/features/hex_features.csv (read with pandas.read_csv)
+The data is in data/features/hex_features.csv (read with pandas.read_csv)
 
 Sources:
   Base grid (data/hexgrid.geojson)
@@ -242,4 +242,4 @@ Columns ([table] = file the column comes from):
 
 Notes:
   [proposals] columns are for validating results only; don't use them as model inputs.
-  Per-table notes and caveats are in each data/features/<table>.csv header.
+  Per-table notes and caveats are in each data/features/<table>_info.txt.

@@ -1,0 +1,28 @@
+Assumed subway service for a new station at each candidate hexagon
+Built 2026-11-29 by scripts/features_network.py
+
+Sources:
+  - MTA subway GTFS (weekday schedule): https://new.mta.info/developers
+  - MTA Subway Stations (GTFS stop -> station complex): https://data.ny.gov/Transportation/MTA-Subway-Stations/39hk-dx4f
+  - Subway travel-time graph: data/network.json via features_midtown.subway_graph: data/network.json
+  - Catchment jobs: data/model/catchment_stations.csv: data/model/catchment_stations.csv
+
+Columns:
+  hex_id: hexagon id
+  nearest_complex_id: nearest existing station complex
+  nearest_complex_m: straight-line distance to it, m
+  net_routes: [scenario local] routes serving the complex on weekdays 6 am-9 pm (GTFS)
+  net_stations: [scenario local] stations (GTFS parent stops) in the complex
+  net_transfer: [scenario local] 1 if the complex joins 2+ stations
+  net_peak_trains_hr: [scenario local] weekday trains stopping per hour 7-10 am, both directions, all platforms
+  net_daily_trains: [scenario local] weekday trains stopping, whole day, all platforms
+  net_reach_30min: [scenario local] station complexes reachable within a 30-minute scheduled ride (transfers within 300 m: walk + 3 min)
+  net_jobs_30min: [scenario local] jobs within 800 m of the complexes reachable within 30 minutes (summed)
+  net_routes__extend: [scenario extend] routes of the nearest complex
+  net_peak_trains_hr__extend: [scenario extend] peak trains/hour of the nearest complex
+  net_daily_trains__extend: [scenario extend] daily trains of the nearest complex
+
+Notes:
+  Scenario local: one route, not a transfer, median service of one-route stations.
+  Scenario extend: the nearest complex's routes and trains, still not a transfer.
+  Both: reach and jobs from the nearest complex within 30 minutes minus the extra ride to the new station (straight line at 30 km/h).

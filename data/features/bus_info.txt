@@ -1,0 +1,30 @@
+MTA bus service per hexagon (weekday schedule)
+Built 2026-11-17 by scripts/features_bus.py
+
+Sources:
+  - MTA bus GTFS: Bronx: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_bx.zip
+  - MTA bus GTFS: Brooklyn: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_b.zip
+  - MTA bus GTFS: Manhattan: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_m.zip
+  - MTA bus GTFS: Queens: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_q.zip
+  - MTA bus GTFS: Staten Island: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_si.zip
+  - MTA bus GTFS: MTA Bus Company: https://rrgtfsfeeds.s3.amazonaws.com/gtfs_busco.zip
+  - MTA developer resources (feed index): https://new.mta.info/developers
+
+Columns:
+  hex_id: hexagon id (matches data/hexgrid.geojson)
+  bus_stops: bus stops inside the hexagon with service on the sample weekday
+  bus_routes: distinct bus routes stopping in the hexagon
+  sbs_routes: Select Bus Service routes stopping in the hexagon
+  express_routes: express routes (BM, BxM, QM, SIM, X) stopping in the hexagon
+  bus_stop_events_weekday: bus stops made in the hexagon on the weekday (a trip stopping at 3 stops here counts 3)
+  bus_trips_weekday: distinct bus trips stopping in the hexagon at least once on the weekday
+  bus_trips_peak_per_hour: distinct bus trips per hour stopping in the hexagon, 7-10 am
+  express_trips_peak_per_hour: express bus trips per hour stopping in the hexagon, 7-10 am (a sign of long commutes to Manhattan)
+  bus_trips_per_km2: bus_trips_weekday per km² of hexagon land
+  nearest_bus_stop_m: straight-line distance from the hexagon center to the nearest served bus stop, m
+
+Notes:
+  Sample weekday: Wed 2026-11-18 (all six feeds were valid then).
+  Both directions count; a route running every 10 minutes each way gives ~12 trips per hour.
+  Stops are counted in the hexagon they fall in, so a busy route along a hexagon edge may be split between neighbours.
+  Express buses mostly run toward Manhattan in the morning, so their peak counts are one-directional.

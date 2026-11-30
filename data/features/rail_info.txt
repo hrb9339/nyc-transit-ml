@@ -1,0 +1,36 @@
+Walking access to LIRR, Metro-North and PATH per hexagon
+Built 2026-11-17 by scripts/features_rail.py
+
+Sources:
+  - MTA Long Island Rail Road GTFS (stations and weekday schedule): https://rrgtfsfeeds.s3.amazonaws.com/gtfslirr.zip
+  - MTA Metro-North Railroad GTFS (stations and weekday schedule): https://rrgtfsfeeds.s3.amazonaws.com/gtfsmnr.zip
+  - MTA developer resources (feed index): https://new.mta.info/developers
+  - PATH GTFS published by the Port Authority via Trillium Transit: http://data.trilliumtransit.com/gtfs/path-nj-us/path-nj-us.zip
+  - PATH schedules and maps: https://www.panynj.gov/path/en/schedules-maps.html
+  - OpenStreetMap pedestrian network (from features_walk.py, data/raw/walk_graph.npz): https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf
+
+Columns:
+  hex_id: hexagon id (matches data/hexgrid.geojson)
+  walk_to_other_rail_m: walking distance from the hexagon center to the nearest LIRR, Metro-North or PATH station, m (capped at 5,000)
+  other_rail_capped: 1 if that walk is over 5,000 m (or impossible) and was capped
+  straight_to_other_rail_m: straight-line distance to the nearest such station, m (ignores rivers)
+  nearest_other_rail: name of the nearest station by walk (blank if capped)
+  nearest_other_rail_system: LIRR, Metro-North or PATH (blank if capped)
+  nearest_other_rail_weekday_trains: trains stopping at that station on a weekday (all directions)
+  nearest_other_rail_peak_per_hour: trains per hour stopping there, 7-10 am weekday
+  walk_to_lirr_m: walking distance to the nearest LIRR station, m (capped at 5,000)
+  walk_to_metro_north_m: walking distance to the nearest Metro-North station, m (capped at 5,000)
+  walk_to_path_m: walking distance to the nearest PATH station, m (capped at 5,000)
+  other_rail_within_800: 1 if any LIRR, Metro-North or PATH station is within an 800 m walk
+  other_rail_stations_800m: number of LIRR, Metro-North and PATH stations within an 800 m walk
+  other_rail_trains_800m: weekday trains summed over those stations
+  walk_to_any_rail_m: walking distance to the nearest subway entrance or other rail station, m (capped at 5,000)
+  any_rail_within_800: 1 if a subway entrance or other rail station is within an 800 m walk
+
+Notes:
+  Staten Island Railway is not here: it is part of the subway station data.
+  Stations more than 4 km from every hexagon center are left out (most of the suburban network). Stations just over the Nassau and Westchester lines are kept.
+  Distances go to the station's GTFS point, not its entrances, so they can be off by a platform length.
+  Weekday counts: MTA railroads on Wed 2026-11-18; PATH on Wed 2026-05-13 (its last published schedule).
+  Penn Station, Grand Central and World Trade Center are also subway stations; the model should read these columns together with the subway ones.
+  Station list with coordinates and train counts: data/raw/other_rail_stations.csv (git-ignored).

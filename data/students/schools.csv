@@ -1,21 +1,3 @@
-# Schools and colleges in NYC with enrollment (one row per school or college)
-# Built 2026-11-20 by scripts/features_students.py
-#
-# Sources:
-#   - NCES Common Core of Data school directory 2023-24, via Urban Institute Education Data API: https://nces.ed.gov/ccd/files.asp
-#   - NCES Private School Universe Survey 2021-22 (pss2122_pu): https://nces.ed.gov/surveys/pss/pssdata.asp
-#   - IPEDS HD2023, EF2023A and EF2023A_DIST (Fall 2023 enrollment): https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx
-#
-# Columns:
-#   school_id: source and id (ccd: NCES school id, pss: PSS PPIN, ipeds: IPEDS UNITID)
-#   name: school or institution name
-#   kind: public, charter, private (K-12) or college
-#   latitude: location (source)
-#   longitude: location (source)
-#   students: enrollment (colleges: excluding students enrolled only online)
-#   year: school year of the enrollment count
-#   hex_id: hexagon the point falls in (blank = outside the grid)
-#
 school_id,name,kind,latitude,longitude,students,year,hex_id
 ccd:360014305781,Kipp Infinity Charter School,charter,40.819668,-73.957031,1846,2023-24,r049c029
 ccd:360016905862,Success Academy Charter School-Harlem 1,charter,40.803018,-73.948374,1553,2023-24,r046c030

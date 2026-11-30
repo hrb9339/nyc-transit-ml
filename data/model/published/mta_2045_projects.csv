@@ -1,8 +1,3 @@
-# MTA 2025-2044 20-Year Needs Assessment, Appendix 06 Comparative Evaluation: potential expansion
-# projects inside NYC that add stations. Parsed from the PDF text by scripts/validate_external.py
-# on 2026-11-29. Source: https://future.mta.info/documents/20-YearNeedsAssessment_ComparativeEvaluation.pdf
-# pdf_page = page of the 37-page appendix PDF; location_stated = the document's own words.
-# Skipped projects: Lower Montauk Branch Reactivation (alignment not identifiable in OpenStreetMap (mapped as freight tracks)); Elmhurst Station (LIRR) (location given only as the former Elmhurst station); Sunnyside Station (LIRR) (location given only as the Sunnyside/Long Island City area); Staten Island North Shore Bus Rapid Transit (Staten Island: no training stations, so no opportunity score); Staten Island West Shore Bus Rapid Transit (Staten Island: no training stations, so no opportunity score); Utica Alt A: BRT (Kings Plaza to Woodhull Hospital) (bus rapid transit, no stations (Alt B covers the corridor)); Utica Alt C: Subway to Church Avenue and BRT (same corridor as Alt B); Ridgewood Busway (busway, no new access); Utica Nostrand Junction Capacity Improvements (capacity, no new access)
 project,pdf_page,location_stated,daily_ridership_2045,new_daily_riders_2045,riders_from_equity_areas_2045,share_riders_equity_areas,minutes_saved_per_trip,construction_cost_musd_2027
 Interborough Express,14,existing freight corridor between Brooklyn and Queens,118700.0,13200.0,112440.0,0.947,5.9,5500.0
 Second Avenue Subway South to Houston,23,"new stations at 55th, 42nd, 34th, 23rd, 14th and Houston Streets (Second Avenue)",230400.0,2900.0,137500.0,0.597,2.0,13500.0

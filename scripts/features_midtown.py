@@ -144,7 +144,7 @@ def main():
     # Ride time for each ridership station complex (for the training table).
     sc_path = DATA / "ridership" / "station_complexes.csv"
     if sc_path.exists():
-        sc = pd.read_csv(sc_path, comment="#")
+        sc = pd.read_csv(sc_path)
         cx, cy = to_utm(sc.longitude.values, sc.latitude.values)
         # A complex can span several platforms: take the best one within 250 m of its point.
         st_tree = cKDTree(np.column_stack([sx, sy]))

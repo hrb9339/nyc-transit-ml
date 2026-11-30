@@ -1,0 +1,149 @@
+Model training table: one row per subway station complex
+Built 2026-11-17 by scripts/features_training.py
+
+Sources:
+  - Per-hexagon features (see each table's header for its own sources): data/features/hex_features.csv
+  - Station ridership: data/ridership/station_complexes.csv
+  - Station ride times: data/ridership/station_travel_time.csv
+
+Columns:
+  station_complex_id: MTA station complex id
+  station_complex: station complex name
+  hex_id: hexagon id (matches data/hexgrid.geojson) [not an input: identifier or bookkeeping, not a property of the place]
+  weekday_riders: mean weekday entries, 2025 (the thing to predict)
+  log_weekday_riders: log(1 + weekday_riders): train on this, ridership is very skewed
+  weekday_riders_median: median weekday entries, 2025
+  saturday_riders: mean Saturday entries, 2025
+  sunday_riders: mean Sunday entries, 2025
+  weekday_riders_2019: mean weekday entries, 2019 (pre-COVID check)
+  days_with_data: days in 2025 with ridership (Rockaway stations were closed for months)
+  complexes_in_hex: station complexes sharing this hexagon (they share its features)
+  ride_minutes_to_midtown: scheduled ride to Times Sq/Grand Central; not known for a new station until its line is chosen, so not a default feature
+  ride_minutes_to_downtown: scheduled ride to Fulton St; same caveat
+  other_stations_1km: other station complexes within 1000 m (competition)
+  nearest_other_station_m: straight-line distance to the nearest other station complex, m
+  nta2020: 2020 neighborhood code: hold out whole neighborhoods in cross-validation
+  borough: borough name
+  land_km2: land area of the hexagon after cutting to the shoreline, km²
+  ntl_mean: 2025 mean night-time radiance on the hexagon's land, nW/cm²/sr (VIIRS annual V2.2)
+  ntl_sum: 2025 sum of lights (radiance summed over pixels, weighted by share inside the hexagon)
+  ntl_density: ntl_sum / land_km2
+  lit_pixels: pixels with radiance > 1
+  bright_pixels: pixels with radiance > 50
+  acs_population: [acs] people (ACS estimate, B01003)
+  households: [acs] households (B08201)
+  workers: [acs] workers 16+ (B08301)
+  median_hh_income: [acs] median household income, 2024 dollars (household-weighted mean of tract medians, B19013)
+  median_gross_rent: [acs] median gross rent per month, dollars (household-weighted mean of tract medians, B25064)
+  share_below_poverty: [acs] share of people below the poverty line (B17001)
+  unemployment_rate: [acs] unemployed / civilian labor force (B23025)
+  share_no_vehicle: [acs] share of households with no car (B08201)
+  share_renters: [acs] share of occupied homes that are rented (B25003)
+  share_under18: [acs] share of people under 18 (B01001)
+  share_65plus: [acs] share of people 65 and over (B01001)
+  share_commute_bus: [acs] share of workers commuting by bus (B08301)
+  share_commute_rail: [acs] share of workers commuting by long-distance/commuter rail, e.g. LIRR (B08301)
+  share_commute_drive_alone: [acs] share of workers driving alone (B08301)
+  share_commute_walk_bike: [acs] share of workers walking or cycling (B08301)
+  share_work_from_home: [acs] share of workers working from home (B08301)
+  share_commute_60min_plus: [acs] share of commuters (not working from home) traveling 60+ minutes (B08303)
+  transit_commuters: [acs] workers commuting by public transit (count)
+  no_vehicle_households: [acs] households with no car (count)
+  bus_stops: [bus] bus stops inside the hexagon with service on the sample weekday
+  bus_routes: [bus] distinct bus routes stopping in the hexagon
+  sbs_routes: [bus] Select Bus Service routes stopping in the hexagon
+  express_routes: [bus] express routes (BM, BxM, QM, SIM, X) stopping in the hexagon
+  bus_stop_events_weekday: [bus] bus stops made in the hexagon on the weekday (a trip stopping at 3 stops here counts 3)
+  bus_trips_weekday: [bus] distinct bus trips stopping in the hexagon at least once on the weekday
+  bus_trips_peak_per_hour: [bus] distinct bus trips per hour stopping in the hexagon, 7-10 am
+  express_trips_peak_per_hour: [bus] express bus trips per hour stopping in the hexagon, 7-10 am (a sign of long commutes to Manhattan)
+  bus_trips_per_km2: [bus] bus_trips_weekday per km² of hexagon land
+  nearest_bus_stop_m: [bus] straight-line distance from the hexagon center to the nearest served bus stop, m
+  population: [demographics] 2020 Census population allocated to the hexagon
+  jobs: [demographics] LODES8 WAC total jobs (2021) allocated to the hexagon
+  pop_density: [demographics] population / land_km2
+  job_density: [demographics] jobs / land_km2
+  hospitals: [destinations] number of hospitals (factype HOSPITAL or ACUTE CARE HOSPITAL)
+  clinics: [destinations] number of clinics and diagnostic/treatment centers (other HOSPITALS AND CLINICS, excluding mobile and school-based)
+  colleges: [destinations] number of colleges and universities (facsubgrp COLLEGES OR UNIVERSITIES)
+  museums: [destinations] number of museums (facsubgrp MUSEUMS)
+  libraries: [destinations] number of public libraries (facsubgrp PUBLIC LIBRARIES)
+  courthouses: [destinations] number of courthouses (facsubgrp COURTHOUSES AND JUDICIAL)
+  gov_offices: [destinations] number of city government offices (facsubgrp CITY GOVERNMENT OFFICES)
+  ferry_landings: [destinations] number of ferry landings and ports (facsubgrp PORTS AND FERRY LANDINGS)
+  shopping_centers: [destinations] number of shopping-center lots (PLUTO building class K6)
+  shopping_center_floor_m2: [destinations] floor area of those shopping centers, m²
+  venues: [destinations] number of major stadiums and arenas (~5,000+ seats): Yankee Stadium; Citi Field; Madison Square Garden; Barclays Center; Aqueduct Racetrack; Columbia Baker Athletics Complex; Forest Hills Stadium; Staten Island ballpark; Maimonides Park
+  destinations: [destinations] major trip attractors: hospitals + colleges + museums + courthouses + shopping centers + venues
+  nearest_hospital_m: [destinations] straight-line distance from the hexagon center to the nearest hospital, m
+  nearest_college_m: [destinations] straight-line distance from the hexagon center to the nearest college, m
+  lot_area_km2: [landuse] total tax-lot area in the hexagon, km² (excludes streets and water)
+  lot_coverage: [landuse] lot area / hexagon land area (the rest is mostly streets)
+  share_residential: [landuse] share of the hexagon's lot area that is 1-2 family, walk-up and elevator residential (land use 01-03)
+  share_mixed: [landuse] share of the hexagon's lot area that is mixed residential and commercial (04)
+  share_commercial: [landuse] share of the hexagon's lot area that is commercial and office (05)
+  share_industrial: [landuse] share of the hexagon's lot area that is industrial and manufacturing (06)
+  share_transport_utility: [landuse] share of the hexagon's lot area that is transportation and utility: airports, rail yards, bus depots, power plants (07)
+  share_institution: [landuse] share of the hexagon's lot area that is public facilities and institutions: schools, hospitals, government (08)
+  share_open_space: [landuse] share of the hexagon's lot area that is open space and outdoor recreation: parks, beaches (09)
+  share_parking: [landuse] share of the hexagon's lot area that is parking facilities (10)
+  share_vacant: [landuse] share of the hexagon's lot area that is vacant land (11)
+  share_cemetery: [landuse] share of the hexagon's lot area that is cemeteries (building class Z8)
+  share_airport: [landuse] share of the hexagon's lot area that is airports (building class T1)
+  share_unbuilt_unlivable: [landuse] share of the hexagon's lot area that is land nobody lives on: open space + cemeteries + airports + transport/utility lots that have no housing and almost no buildings (rail yards, depots)
+  res_units: [landuse] residential units (homes)
+  res_units_per_km2: [landuse] residential units per km² of land
+  buildings: [landuse] number of buildings
+  floor_area_m2: [landuse] total building floor area, m²
+  res_floor_m2: [landuse] residential floor area, m²
+  com_floor_m2: [landuse] commercial floor area (office + retail + other commercial), m²
+  office_floor_m2: [landuse] office floor area, m² (a proxy for jobs)
+  retail_floor_m2: [landuse] retail floor area, m²
+  industrial_floor_m2: [landuse] factory and industrial floor area, m²
+  built_far: [landuse] floor area / lot area (built density; Midtown towers are 10+)
+  median_year_built: [landuse] median year built of lots with a building (point-assigned lots only)
+  km_to_midtown: [midtown] straight-line distance from the center to Midtown (between Times Sq and Grand Central), km
+  km_to_downtown: [midtown] straight-line distance from the center to Fulton St, km
+  nonresidential_nta: [neighborhoods] 1 if the main NTA is a non-residential NTA (ntatype 5-9: large park, cemetery, airport, military base, Rikers Island), else 0
+  ntl_2014: [ntl_trend] mean radiance on the hexagon's land in 2014, nW/cm²/sr
+  ntl_2015: [ntl_trend] mean radiance on the hexagon's land in 2015, nW/cm²/sr
+  ntl_2016: [ntl_trend] mean radiance on the hexagon's land in 2016, nW/cm²/sr
+  ntl_2017: [ntl_trend] mean radiance on the hexagon's land in 2017, nW/cm²/sr
+  ntl_2018: [ntl_trend] mean radiance on the hexagon's land in 2018, nW/cm²/sr
+  ntl_2019: [ntl_trend] mean radiance on the hexagon's land in 2019, nW/cm²/sr
+  ntl_2020: [ntl_trend] mean radiance on the hexagon's land in 2020, nW/cm²/sr
+  ntl_2021: [ntl_trend] mean radiance on the hexagon's land in 2021, nW/cm²/sr
+  ntl_2022: [ntl_trend] mean radiance on the hexagon's land in 2022, nW/cm²/sr
+  ntl_2023: [ntl_trend] mean radiance on the hexagon's land in 2023, nW/cm²/sr
+  ntl_2024: [ntl_trend] mean radiance on the hexagon's land in 2024, nW/cm²/sr
+  ntl_2025: [ntl_trend] mean radiance on the hexagon's land in 2025, nW/cm²/sr
+  ntl_early: [ntl_trend] average of 2014-2016 mean radiance
+  ntl_late: [ntl_trend] average of 2023-2025 mean radiance
+  ntl_change: [ntl_trend] ntl_late minus ntl_early, nW/cm²/sr
+  ntl_change_pct: [ntl_trend] (ntl_late - ntl_early) / (ntl_early + 1) x 100; the +1 keeps dark cells from blowing up
+  ntl_trend_pct_per_year: [ntl_trend] growth per year from a straight-line fit of log(radiance + 1) over 2014-2025
+  walk_to_other_rail_m: [rail] walking distance from the hexagon center to the nearest LIRR, Metro-North or PATH station, m (capped at 5,000)
+  other_rail_capped: [rail] 1 if that walk is over 5,000 m (or impossible) and was capped
+  straight_to_other_rail_m: [rail] straight-line distance to the nearest such station, m (ignores rivers)
+  nearest_other_rail_weekday_trains: [rail] trains stopping at that station on a weekday (all directions)
+  nearest_other_rail_peak_per_hour: [rail] trains per hour stopping there, 7-10 am weekday
+  walk_to_lirr_m: [rail] walking distance to the nearest LIRR station, m (capped at 5,000)
+  walk_to_metro_north_m: [rail] walking distance to the nearest Metro-North station, m (capped at 5,000)
+  walk_to_path_m: [rail] walking distance to the nearest PATH station, m (capped at 5,000)
+  other_rail_within_800: [rail] 1 if any LIRR, Metro-North or PATH station is within an 800 m walk
+  other_rail_stations_800m: [rail] number of LIRR, Metro-North and PATH stations within an 800 m walk
+  other_rail_trains_800m: [rail] weekday trains summed over those stations
+  center_snap_m: [walk] distance from the center to the nearest walkable path (large = center in a park, airport or marsh)
+  walkshed_800_km2: [walk] area reachable within an 800 m walk (concave hull of reachable nodes + 25 m), km²
+  walkshed_ratio: [walk] walkshed area / area of an 800 m circle (2.01 km²); low = poor street grid or water
+  street_km_800m_walk: [walk] km of walkable streets and paths within an 800 m walk
+  intersections_per_km2: [walk] street/path intersections (3+ segments) per km² of hexagon land
+  boro_Bronx: 1 if the hexagon is in Bronx
+  boro_Brooklyn: 1 if the hexagon is in Brooklyn
+  boro_Manhattan: 1 if the hexagon is in Manhattan
+  boro_Queens: 1 if the hexagon is in Queens
+
+Notes:
+  Model inputs = rows with role 'feature' in data/model/feature_columns.csv (120 columns). Load that list rather than typing column names.
+  Each station takes the features of the hexagon it is in; stations sharing a hexagon share features.
+  Staten Island Railway stations are left out (fares are collected at only 2 of them).

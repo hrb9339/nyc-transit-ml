@@ -184,7 +184,7 @@ def main():
 
     # ---------------------------------------------------------------- 3. Moran's I
     print("3. spatial autocorrelation")
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#", dtype={"station_complex_id": str})
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     xy = train[["station_complex_id"]].merge(sc[["station_complex_id", "longitude", "latitude"]], how="left")
     ux, uy = to_utm(xy.longitude.values, xy.latitude.values)
     w = KNN.from_array(np.column_stack([ux, uy]), k=8)
@@ -277,7 +277,7 @@ def main():
     # ---------------------------------------------------------------- 7. need robustness
     print("7. need robustness")
     gh = pd.read_csv(OUT / "gap_hexes.csv")
-    hexf = pd.read_csv(FEATURES / "hex_features.csv", comment="#")[["hex_id", "nearest_station_m"]]
+    hexf = pd.read_csv(FEATURES / "hex_features.csv")[["hex_id", "nearest_station_m"]]
     gh = gh.merge(hexf, on="hex_id")
     land = gh.land_km2.where(gh.land_km2 > 0.05)
 

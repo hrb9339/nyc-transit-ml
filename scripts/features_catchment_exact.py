@@ -85,10 +85,10 @@ def main():
     lots = gpd.GeoDataFrame(lots, geometry=gpd.points_from_xy(lots.longitude, lots.latitude), crs="EPSG:4326").to_crs(UTM)
     print(f"  {len(lots):,} lots, {lots.bldgarea.sum() * SQFT_TO_M2 / 1e6:,.0f} million m² of floor area")
 
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#", dtype={"station_complex_id": str})
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     sc = sc[sc.transit_mode == "subway"]
-    hexf = pd.read_csv(FEATURES / "hex_features.csv", comment="#")
-    cand = pd.read_csv(MODEL / "candidates.csv", comment="#")[["hex_id"]].merge(
+    hexf = pd.read_csv(FEATURES / "hex_features.csv")
+    cand = pd.read_csv(MODEL / "candidates.csv")[["hex_id"]].merge(
         hexf[["hex_id", "center_lon", "center_lat"]], on="hex_id")
 
     cols = {

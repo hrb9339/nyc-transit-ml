@@ -219,7 +219,7 @@ def main():
     hexes = load_hexes()
     gh = pd.read_csv(OUT / "gap_hexes.csv")
     cand = pd.read_csv(OUT / "candidate_predictions.csv")
-    prop_hex = pd.read_csv(FEATURES / "proposals.csv", comment="#")
+    prop_hex = pd.read_csv(FEATURES / "proposals.csv")
 
     # ---- A
     print("A. planned lines")
@@ -273,14 +273,13 @@ def main():
     keep_mta = ["project", "pdf_page", "location_stated", "daily_ridership_2045", "new_daily_riders_2045",
                 "riders_from_equity_areas_2045", "share_riders_equity_areas", "minutes_saved_per_trip",
                 "construction_cost_musd_2027"]
-    header = ("# MTA 2025-2044 20-Year Needs Assessment, Appendix 06 Comparative Evaluation: potential expansion\n"
-              f"# projects inside NYC that add stations. Parsed from the PDF text by scripts/validate_external.py\n"
-              f"# on {date.today().isoformat()}. Source: {MTA_PDF_URL}\n"
-              "# pdf_page = page of the 37-page appendix PDF; location_stated = the document's own words.\n"
-              "# Skipped projects: " + "; ".join(f"{k} ({v})" for k, v in SKIPPED.items()) + "\n")
-    with open(PUBLISHED / "mta_2045_projects.csv", "w", encoding="utf-8", newline="") as f:
-        f.write(header)
-        proj[keep_mta].to_csv(f, index=False, lineterminator="\n")
+    info = ("MTA 2025-2044 20-Year Needs Assessment, Appendix 06 Comparative Evaluation: potential expansion\n"
+            f"projects inside NYC that add stations. Parsed from the PDF text by scripts/validate_external.py\n"
+            f"on {date.today().isoformat()}. Source: {MTA_PDF_URL}\n"
+            "pdf_page = page of the 37-page appendix PDF; location_stated = the document's own words.\n"
+            "Skipped projects: " + "; ".join(f"{k} ({v})" for k, v in SKIPPED.items()) + "\n")
+    (PUBLISHED / "mta_2045_projects_info.txt").write_text(info, encoding="utf-8")
+    proj[keep_mta].to_csv(PUBLISHED / "mta_2045_projects.csv", index=False, lineterminator="\n")
     proj.round(3).to_csv(OUT / "external_mta_projects.csv", index=False)
 
     # Do the MTA's forecasts and our scores agree across projects?

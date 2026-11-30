@@ -1,26 +1,3 @@
-# Scheduled subway ride time from each ridership station complex to Midtown and Lower Manhattan
-# Built 2026-11-17 by scripts/features_midtown.py
-#
-# Sources:
-#   - MTA subway GTFS (scheduled station-to-station times, via scripts/build_data.py -> data/network.json): https://new.mta.info/developers
-#   - Staten Island Ferry schedule (25-minute crossing): https://www.siferry.com/
-#   - OpenStreetMap pedestrian network (from features_walk.py): https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf
-#
-# Columns:
-#   station_complex_id: MTA station complex id (matches data/ridership/station_complexes.csv)
-#   station_complex: station complex name
-#   ride_minutes_to_midtown: scheduled minutes from the complex to Times Sq or Grand Central, with transfers, no initial wait (0 = the complex is in Midtown)
-#   ride_minutes_to_downtown: same, to Fulton St
-#   km_to_midtown: straight-line distance to Midtown, km
-#   km_to_downtown: straight-line distance to Fulton St, km
-#
-# Notes:
-#   Walking 75 m/min; 5 min average wait at the first station; transfers between platforms within 300 m cost the walk (x1.3) + 3 min. Waits at transfers are not modelled beyond that, so lines with rare service look a little faster than they are.
-#   Ride times are scheduled weekday-style times between consecutive stations (median over trips), not live data.
-#   Staten Island includes the ferry (25 min + 15 min average wait) between St George and Whitehall St/South Ferry.
-#   For a hexagon with no station, this is the time using existing stations; a new station would make it shorter.
-#   Access to the subway is on foot only (no bus to the station), so places far from the subway (eastern Queens, southern Staten Island) get long times; that is the gap this project looks for, but real trips there often use a bus. bus.csv has the bus service to read alongside.
-#
 station_complex_id,station_complex,ride_minutes_to_midtown,ride_minutes_to_downtown,km_to_midtown,km_to_downtown
 611,"Times Sq-42 St/Port Authority Bus Terminal (1,2,3,7,A,C,E,N,Q,R,W,S)",0.0,11.5,0.53,5.36
 610,"Grand Central-42 St (4,5,6,7,S)",0.0,10.0,0.43,5.33

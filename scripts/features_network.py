@@ -84,9 +84,9 @@ def main():
     if missing:
         print(f"  {missing} stations with no weekday service in the GTFS feed (counted as 0)")
 
-    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", comment="#", dtype={"station_complex_id": str})
+    sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     sc = sc[sc.transit_mode == "subway"]
-    ws = pd.read_csv(MODEL / "catchment_stations.csv", comment="#", dtype={"station_complex_id": str})
+    ws = pd.read_csv(MODEL / "catchment_stations.csv", dtype={"station_complex_id": str})
     jobs = ws.set_index("station_complex_id").ws_jobs
 
     # ---- per complex: service
@@ -133,8 +133,8 @@ def main():
     st = st[["station_complex_id", *feats]]
 
     # ---- candidates: two service scenarios, reach from the nearest station complex
-    hexf = pd.read_csv(FEATURES / "hex_features.csv", comment="#")
-    cand = pd.read_csv(MODEL / "candidates.csv", comment="#")[["hex_id"]].merge(
+    hexf = pd.read_csv(FEATURES / "hex_features.csv")
+    cand = pd.read_csv(MODEL / "candidates.csv")[["hex_id"]].merge(
         hexf[["hex_id", "center_lon", "center_lat"]], on="hex_id")
     sx, sy = to_utm(sc.longitude.values, sc.latitude.values)
     cxx, cyy = to_utm(cand.center_lon.values, cand.center_lat.values)

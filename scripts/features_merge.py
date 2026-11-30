@@ -23,7 +23,7 @@ from datetime import date
 
 import pandas as pd
 
-from features_common import FEATURES, HEXGRID, ROOT
+from features_common import FEATURES, HEXGRID, ROOT, read_info
 
 OUT = FEATURES / "hex_features.csv"
 INFO = FEATURES / "hex_features_info.txt"
@@ -51,12 +51,10 @@ BASE_SOURCES = [
 
 
 def read_header(path):
-    """Return (title, sources, columns) parsed from a feature file's '#' header."""
+    """Return (title, sources, columns) parsed from a feature file's _info.txt."""
     title, sources, columns, section = None, [], {}, None
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.startswith("#"):
-            break
-        text = line[1:].strip()
+    for line in read_info(path):
+        text = line.strip()
         if title is None:
             title = text
         elif text in ("Sources:", "Columns:", "Notes:"):
@@ -83,7 +81,7 @@ def main():
     tables = sorted(p for p in FEATURES.glob("*.csv") if p != OUT)
     for path in tables:
         title, sources, cols = read_header(path)
-        table = pd.read_csv(path, comment="#")
+        table = pd.read_csv(path)
         assert len(table) == len(df) and table.hex_id.is_unique, f"{path.name}: expected one row per hexagon"
         clash = [c for c in table.columns if c != "hex_id" and c in df.columns]
         if clash:
@@ -97,7 +95,7 @@ def main():
     lines = [
         "All per-hexagon features for the NYC transit-gap project, one row per hexagon",
         f"Built {date.today().isoformat()} by scripts/features_merge.py from the tables listed below",
-        "Data: data/features/hex_features.csv (read with pandas.read_csv)",
+        "The data is in data/features/hex_features.csv (read with pandas.read_csv)",
         "",
         "Sources:",
     ]
@@ -110,7 +108,7 @@ def main():
         "",
         "Notes:",
         "  [proposals] columns are for validating results only; don't use them as model inputs.",
-        "  Per-table notes and caveats are in each data/features/<table>.csv header.",
+        "  Per-table notes and caveats are in each data/features/<table>_info.txt.",
     ]
     INFO.write_text("\n".join(lines) + "\n", encoding="utf-8")
     df.to_csv(OUT, index=False, lineterminator="\n")
