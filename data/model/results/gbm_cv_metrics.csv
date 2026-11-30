@@ -1,9 +1,0 @@
-scheme,model,r2_log,mae_log,rmse_log,mae_riders,rmse_riders,median_abs_pct_err,spearman,r2_log_sd
-neighborhood_5fold,gbm_no_stud,0.5334,0.504,0.6673,5057.3255,12285.7065,36.6619,0.7377,0.031
-neighborhood_5fold,gbm,0.5511,0.5,0.6545,4977.1903,12050.6402,36.9755,0.7417,0.0277
-neighborhood_5fold,gbm_walk,0.5059,0.5275,0.6868,5117.935,11933.9344,38.6735,0.7137,0.0146
-neighborhood_5fold,gbm_both,0.5303,0.513,0.6696,5035.3792,12007.5484,37.2829,0.7368,0.0182
-leave_one_borough_out,gbm_no_stud,0.4384,0.5527,0.7323,5241.6697,12865.9239,39.9625,0.6826,
-leave_one_borough_out,gbm,0.4484,0.5477,0.7257,5176.1489,12722.8919,38.7397,0.6842,
-leave_one_borough_out,gbm_walk,0.4117,0.5658,0.7495,5343.362,12875.5114,40.2595,0.6689,
-leave_one_borough_out,gbm_both,0.4339,0.5591,0.7352,5371.5223,12984.8892,40.4653,0.6814,

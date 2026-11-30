@@ -8,8 +8,6 @@ shapely==2.2.0
 pyogrio==0.13.0
 pyproj==3.7.2
 osmium==4.3.2          # walking network (scripts/features_walk.py)
-esda==2.9.0            # Moran's I (scripts/analysis_rigor.py)
-libpysal==4.14.1
 quantile-forest==1.5.0  # Quantile Regression Forest (scripts/uncertainty_qrf.py)
 matplotlib==3.11.2
 tabulate==0.10.0       # markdown tables in the summaries

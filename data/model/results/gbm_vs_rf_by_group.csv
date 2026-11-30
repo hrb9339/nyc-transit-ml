@@ -1,3 +1,0 @@
-group,stations,rf_bias,rf_mae,gbm_bias,gbm_mae
-hub (3+ lines),57,-0.725,0.781,-0.753,0.804
-non-hub,367,0.137,0.446,0.129,0.432

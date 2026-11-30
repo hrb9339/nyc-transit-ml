@@ -7,8 +7,8 @@
   4. features_catchment_exact.py  exact counts within the walk (Census blocks, LODES, PLUTO; ~250 MB once)
   5. model_ridership.py      every model experiment, back-tests, ablation, candidate scores
   6. gap_score.py            Transit Gap Score, time-window models, stations picked one at a time
-  7. analysis_rigor.py       distribution shift, conformal intervals, Moran's I, learning curve,
-                             partial dependence, ranking / need robustness, equity
+  7. analysis_rigor.py       how unlike the stations the candidates are (AUC); novelty, out-of-range
+                             flag and 90% ranges for every candidate site
   8. validate_external.py    top sites vs the planned lines and the MTA's own 2045 project forecasts
                              (downloads the MTA appendix PDF, ~48 MB, once)
   9. uncertainty_qrf.py      Quantile Regression Forest vs conformal ranges; final recommended /
@@ -17,7 +17,7 @@
  11. make_results.py         results.csv: the model comparison and every candidate site's prediction
 
 Results: results.csv, and the details in data/model/results/ (summary.md, gap_summary.md,
-rigor_summary.md, external_summary.md, uncertainty_summary.md, ...).
+rigor_summary.md, external_summary.md, uncertainty_summary.md, final_ranking.csv, ...).
 Takes about 15-35 minutes on a laptop. The per-hexagon feature tables (data/features/) and the
 training/candidate tables (data/model/training.csv, candidates.csv) are committed; rebuilding
 those from raw sources is described in the README.

@@ -17,24 +17,21 @@ Experiments (each adds one thing; names are the `model` column in the results):
 
 Writes data/model/results/:
   cv_metrics.csv             one row per model and holdout scheme (this run)
+  backtests.csv              recent stations held out and predicted as if new, per model
   experiments.csv            the running log of every experiment (all runs)
-  oof_predictions.csv        each station's held-out prediction from every model
-  importance.csv             permutation importance (best Random Forest)
-  failure_analysis.csv       bias by station size, lines served, borough, closure; worst misses
   candidate_predictions.csv  predicted and new riders for every candidate hexagon, ranked
-  summary.md                 all of the above on one page
-  ablation.csv               (--ablation) R² without / with only each feature group
+  summary.md                 all of the above on one page, plus failure analysis, permutation
+                             importance and (--ablation) the feature-group ablation
 Usage:   python scripts/model_ridership.py [--ablation]
 """
 
 import argparse
 from datetime import date
 
-import numpy as np
 import pandas as pd
 
 from features_common import DATA
-# Re-exported for scripts that import them from here (model_ridership_gbm.py).
+# Some names are imported from here by other scripts (analysis_rigor.py, gap_score.py, uncertainty_qrf.py).
 from modeling import (OUT, REPEATS, SAS, SEED, STATION_COLS, STUDENT_COLS, ablation, backtest,  # noqa: F401
                       MIN_DAYS, average, best_model, cross_validate, evaluate, failure_analysis, gbm, importance, load,
                       load_data, log_experiment, log_linear, log_linear_on, mean_model, metrics, people, rf,
@@ -153,17 +150,8 @@ def main():
     backtests = pd.DataFrame(bt_rows)
     backtests.to_csv(OUT / "backtests.csv", index=False)
 
-    oof_df = train[["station_complex_id", "station_complex", "borough", "nta2020", "hex_id", "weekday_riders"]].copy()
-    for name, p in oof.items():
-        oof_df[f"pred_{name}"] = np.round(np.expm1(p))
-    oof_df["best_error_pct"] = np.round((oof_df[f"pred_{best}"] - oof_df.weekday_riders)
-                                        / oof_df.weekday_riders * 100, 1)
-    oof_df.sort_values("best_error_pct", key=abs, ascending=False).to_csv(OUT / "oof_predictions.csv", index=False)
-
     imp = importance(train, est, cols)
-    imp.to_csv(OUT / "importance.csv", index=False)
     fail, worst = failure_analysis(train, oof[best])
-    pd.concat([fail, worst.assign(by="worst")]).to_csv(OUT / "failure_analysis.csv", index=False)
     sas = backtest(train, est, cols, SAS)
 
     # Closures: stations open fewer than MIN_DAYS days in 2025 (the Rockaways) have odd averages.
@@ -201,7 +189,6 @@ def main():
     abl_md = []
     if args.ablation:
         abl, abl_r2 = ablation(train, est, cols, d.groups)
-        abl.round(4).to_csv(OUT / "ablation.csv", index=False)
         abl_md = [f"## Ablation by feature group ({best}, all features R² = {abl_r2:.3f})", "",
                   abl.round(3).set_index("group").to_markdown(), ""]
 

@@ -18,12 +18,14 @@ The two main results are in **`results.csv`** (filter on the `table` column):
 | Best model on existing stations (direct ridership model, uses service level) | R² 0.74 (log ridership, held-out neighborhoods) |
 | Model used to score new sites (random forest + ridge, no service level) | R² 0.65; 0.55 on whole held-out boroughs |
 | Back-test: Second Avenue Subway (2017) / Hudson Yards (2015), predicted as if new | −15% / −25% (the 0.74 model misses Second Avenue by 66%) |
+| How unlike existing stations the candidate sites are | a classifier tells them apart with AUC 0.97 |
 | 90% ranges: conformal scaled by novelty vs Quantile Regression Forest | 94% vs 86% coverage on the most novel stations |
+| Top 20 sites within 800 m of a planned line (Interborough Express, Second Ave Phase 2, Utica Ave) | 3.1× the share expected by chance (p = 0.016) |
 | Final ranking | 12 recommended sites, led by Corona, Old Astoria-Hallets Point and Jackson Heights; 8 promising but too uncertain |
 
 **Why not the best model?** It relies on service level (trains per hour, routes), but the MTA runs more trains where there are more riders, and a new station has no service level yet. Models that use it explain existing stations well but badly under-predict real new stations, so new sites are scored with the best model that doesn't use it.
 
-Details: `data/model/results/` (`summary.md` for the models and back-tests, `uncertainty_summary.md` for the ranges and the final ranking, `rigor_summary.md`, `gap_summary.md`, `external_summary.md`) and the figures in `data/model/results/figures/`.
+Details: `data/model/results/` (`summary.md` for the models and back-tests, `uncertainty_summary.md` and `uncertainty_intervals.csv` for the ranges, `final_ranking.csv` for the final ranking, `gap_summary.md` for new riders and need, `rigor_summary.md` for how unlike the stations the candidates are, `external_summary.md` for the planned lines and the MTA's forecasts) and four figures in `data/model/results/figures/`: the model comparison (`fig_model_ladder`), the back-tests (`fig_backtests`), and the need and opportunity maps (`fig_need_maps`, `fig_opportunity_map`).
 
 ## How it works
 
@@ -31,7 +33,7 @@ Details: `data/model/results/` (`summary.md` for the models and back-tests, `unc
 2. **Training table** (`scripts/features_merge.py`, `scripts/build_training_table.py`, `scripts/features_catchment*.py`, `scripts/features_network.py`): one row per station complex (with its ridership, the target) and one per candidate site.
 3. **Models** (`scripts/modeling.py`, `scripts/model_ridership.py`): every model is trained and scored with the same protocol. Whole neighborhoods are held out (5 folds by neighborhood, 3 shuffles), because neighboring stations would leak the answer. A tougher test holds out whole boroughs.
 4. **Scoring sites** (`scripts/gap_score.py`): predicted riders for each candidate, new riders (the share of its walk area not already near rail) and need (people far from a station).
-5. **Can we trust it?** (`scripts/analysis_rigor.py`, `scripts/validate_external.py`): how unlike the training stations the candidates are, honest 90% ranges, robustness, equity, and agreement with planned lines.
+5. **Can we trust it?** (`scripts/analysis_rigor.py`, `scripts/validate_external.py`): how unlike the training stations the candidates are (a classifier tells them apart with AUC 0.97), each candidate's novelty, a flag for sites beyond the training range, a 90% range of predicted riders that widens with novelty, and agreement with the MTA's planned lines.
 6. **Ranges and final ranking** (`scripts/uncertainty_qrf.py`): five ways to build a 90% range compared on the same folds; the most honest one decides which sites are recommended.
 7. **Outputs** (`scripts/make_figures.py`, `scripts/make_results.py`): figures and `results.csv`.
 
