@@ -50,6 +50,8 @@ This rebuilds the walk-area and network features, runs every model and check, an
 
 The per-hexagon feature tables (`data/features/`) and the training tables (`data/model/`) are committed, so the models run without rebuilding them. Rebuilding them from scratch uses the `features_*.py` scripts; the night-light features need a Google Earth Engine account (`scripts/gee_ntl.py`, `scripts/features_ntl_trend.py`).
 
+`notebooks/02_ridership_model.ipynb` is the model in notebook form: the code of `scripts/modeling.py` and `scripts/model_ridership.py`, run step by step with every output saved (the 27 models, the back-tests, feature importance, failure analysis, predictions for the candidate sites, the model-comparison and back-test figures). Its last cell checks that it reproduces the committed results. Rerunning it takes about 15 minutes.
+
 `notebooks/01_baseline_random_forest.ipynb` is the first stage of the modeling: baselines, a first random forest, tree settings, feature-group ablation and failure analysis, before the network features were added.
 
 ## Team
