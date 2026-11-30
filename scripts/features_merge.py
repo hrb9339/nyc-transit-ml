@@ -2,8 +2,8 @@
 
 Takes the base grid attributes (borough, land area, stations, 2025 night light)
 and every data/features/<name>.csv, joins them on hex_id, and writes
-data/features/hex_features.csv. The header repeats each table's sources and
-column descriptions, so the merged file documents itself.
+data/features/hex_features.csv (plain CSV: the header row, then one row per hexagon).
+Each table's sources and column descriptions go to data/features/hex_features_info.txt.
 
 Run the individual scripts first (or after any of them changes):
     python scripts/features_neighborhoods.py
@@ -15,6 +15,7 @@ Run the individual scripts first (or after any of them changes):
     python scripts/features_merge.py
 
 Writes:  data/features/hex_features.csv
+         data/features/hex_features_info.txt   sources and what each column means
 """
 
 import json
@@ -25,6 +26,7 @@ import pandas as pd
 from features_common import FEATURES, HEXGRID, ROOT
 
 OUT = FEATURES / "hex_features.csv"
+INFO = FEATURES / "hex_features_info.txt"
 BASE_COLUMNS = {
     "hex_id": "hexagon id (matches data/hexgrid.geojson)",
     "borough": "borough containing most of the hexagon",
@@ -93,28 +95,27 @@ def main():
         blocks.append((f"{title} (data/features/{path.name})", sources))
 
     lines = [
-        "# All per-hexagon features for the NYC transit-gap project, one row per hexagon",
-        f"# Built {date.today().isoformat()} by scripts/features_merge.py from the tables listed below",
-        "# Read with: pandas.read_csv('data/features/hex_features.csv', comment='#')",
-        "#",
-        "# Sources:",
+        "All per-hexagon features for the NYC transit-gap project, one row per hexagon",
+        f"Built {date.today().isoformat()} by scripts/features_merge.py from the tables listed below",
+        "Data: data/features/hex_features.csv (read with pandas.read_csv)",
+        "",
+        "Sources:",
     ]
     for title, sources in blocks:
-        lines.append(f"#   {title}")
-        lines += [f"#     - {s}" for s in sources]
-    lines += ["#", "# Columns ([table] = file the column comes from):"]
-    lines += [f"#   {c}: {columns[c]}" for c in df.columns]
+        lines.append(f"  {title}")
+        lines += [f"    - {s}" for s in sources]
+    lines += ["", "Columns ([table] = file the column comes from):"]
+    lines += [f"  {c}: {columns[c]}" for c in df.columns]
     lines += [
-        "#",
-        "# Notes:",
-        "#   [proposals] columns are for validating results only; don't use them as model inputs.",
-        "#   Per-table notes and caveats are in each data/features/<table>.csv header.",
-        "#",
+        "",
+        "Notes:",
+        "  [proposals] columns are for validating results only; don't use them as model inputs.",
+        "  Per-table notes and caveats are in each data/features/<table>.csv header.",
     ]
-    with open(OUT, "w", newline="", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-        df.to_csv(fh, index=False, lineterminator="\n")
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns from {len(tables)} tables")
+    INFO.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    df.to_csv(OUT, index=False, lineterminator="\n")
+    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns from {len(tables)} tables "
+          f"(column descriptions: {INFO.relative_to(ROOT)})")
 
 
 if __name__ == "__main__":
