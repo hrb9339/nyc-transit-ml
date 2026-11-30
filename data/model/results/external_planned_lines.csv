@@ -1,0 +1,25 @@
+set,line,share_within_800m,chance_share,ratio_to_chance,p_value
+top 10 sites by new riders,any_proposal,0.3,0.0803,3.7376,0.038
+top 10 sites by new riders,ibx,0.1,0.0539,1.8561,0.429
+top 10 sites by new riders,sas2,0.0,0.0053,0.0,1.0
+top 10 sites by new riders,utica,0.3,0.0326,9.1996,0.0031
+top 20 sites by new riders,any_proposal,0.25,0.0805,3.1058,0.0158
+top 20 sites by new riders,ibx,0.1,0.0534,1.8722,0.2922
+top 20 sites by new riders,sas2,0.0,0.0056,0.0,1.0
+top 20 sites by new riders,utica,0.25,0.0328,7.633,0.0002
+top 50 sites by new riders,any_proposal,0.2,0.0806,2.4826,0.0037
+top 50 sites by new riders,ibx,0.06,0.0532,1.1271,0.5064
+top 50 sites by new riders,sas2,0.0,0.0055,0.0,1.0
+top 50 sites by new riders,utica,0.2,0.0331,6.0343,0.0
+10 stations picked one at a time,any_proposal,0.2,0.0809,2.4722,0.1933
+10 stations picked one at a time,ibx,0.1,0.0531,1.8832,0.424
+10 stations picked one at a time,sas2,0.0,0.0054,0.0,1.0
+10 stations picked one at a time,utica,0.2,0.0334,5.9925,0.0397
+top 50 hexagons by night need,any_proposal,0.14,0.0569,2.4597,0.0178
+top 50 hexagons by night need,ibx,0.04,0.0397,1.0088,0.6007
+top 50 hexagons by night need,sas2,0.04,0.0079,5.0371,0.0586
+top 50 hexagons by night need,utica,0.08,0.0135,5.9189,0.0034
+top 50 hexagons by day need,any_proposal,0.06,0.057,1.0528,0.5489
+top 50 hexagons by day need,ibx,0.02,0.0403,0.4964,0.8784
+top 50 hexagons by day need,sas2,0.04,0.0079,5.0871,0.0581
+top 50 hexagons by day need,utica,0.0,0.0134,0.0,1.0

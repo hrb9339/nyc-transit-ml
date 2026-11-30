@@ -1,0 +1,6 @@
+method,calibrated,coverage,coverage_most_novel_20pct,median_width_log,median_ratio_hi_lo,width_ratio_novel_vs_rest,interval_score,chosen
+tree_spread,False,0.8986,0.8706,1.9778,7.2267,1.274,2.5902,0
+qrf,False,0.9033,0.8588,2.0441,7.722,1.2096,2.6658,0
+conformal_novelty,True,0.9127,0.9412,1.8693,6.4836,1.6037,2.3942,1
+cqr,True,0.9057,0.8588,2.0849,8.0438,1.2069,2.6736,0
+cqr_scoring,True,0.9033,0.8471,2.0293,7.6084,1.2076,2.5716,0

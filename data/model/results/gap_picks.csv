@@ -1,0 +1,11 @@
+pick,hex_id,borough,ntaname,new_riders_when_picked,new_riders_alone
+1,r018c033,Brooklyn,Marine Park-Mill Basin-Bergen Beach,9920,9920.0
+2,r056c042,Bronx,Co-op City,9753,9753.0
+3,r037c039,Queens,Corona,7902,7902.0
+4,r041c025,Manhattan,Hell's Kitchen,7460,7460.0
+5,r037c027,Manhattan,Murray Hill-Kips Bay,7437,7437.0
+6,r024c038,Brooklyn,Spring Creek-Starrett City,7073,7073.0
+7,r041c036,Queens,East Elmhurst,6336,6336.0
+8,r024c033,Brooklyn,East Flatbush-Rugby,5781,5781.0
+9,r039c042,Queens,Flushing-Willets Point,5502,5502.0
+10,r042c032,Queens,Old Astoria-Hallets Point,5494,5494.0
