@@ -1,9 +1,8 @@
 """Shared helpers for the per-hexagon feature scripts (scripts/features_*.py).
 
 Every feature table is written to data/features/<name>.csv, one row per hexagon,
-keyed by hex_id. The CSV holds only the data (a header row, then the rows); the title,
-the data sources with links and what every column means are in data/features/<name>_info.txt.
-Read with:
+keyed by hex_id. The CSV holds only the data (a header row, then the rows); the data sources
+and what every column means are documented in the script that writes it. Read with:
 
     pandas.read_csv("data/features/<name>.csv")
 """
@@ -12,7 +11,6 @@ import json
 import os
 import urllib.parse
 import urllib.request
-from datetime import date
 from pathlib import Path
 
 import geopandas as gpd
@@ -96,41 +94,17 @@ def overpass(query, cache):
     raise RuntimeError("all Overpass servers failed")
 
 
-def info_path(csv_path):
-    """The text file that explains a CSV: data/x/<name>.csv -> data/x/<name>_info.txt."""
-    csv_path = Path(csv_path)
-    return csv_path.with_name(f"{csv_path.stem}_info.txt")
-
-
-def read_info(csv_path):
-    """Lines of a CSV's _info.txt (empty if it has none)."""
-    p = info_path(csv_path)
-    return p.read_text(encoding="utf-8").splitlines() if p.exists() else []
-
-
 def write_features(df, name, title, sources, columns, notes=(), path=None, script=None):
-    """Write `df` to data/features/<name>.csv (or `path`), data only, and its explanation
-    (title, sources, column meanings, notes) to <name>_info.txt next to it.
+    """Write `df` to data/features/<name>.csv (or `path`): the header row, then the data.
 
-    sources: list of (description, url)
-    columns: dict of column name -> meaning (every column in df must be listed)
-    notes:   extra lines (method, caveats)
-    script:  script named in the header (default scripts/features_<name>.py)
+    title, sources, notes and script document the table in the calling script's code; they are not
+    written out. columns: dict of column name -> meaning, which must list every column in df, so each
+    script keeps a description of what it writes.
     """
     missing = [c for c in df.columns if c not in columns]
     if missing:
         raise ValueError(f"columns without a description: {missing}")
-    script = script or f"features_{name}.py"
-    lines = [title, f"Built {date.today().isoformat()} by scripts/{script}", "", "Sources:"]
-    lines += [f"  - {desc}: {url}" for desc, url in sources]
-    lines += ["", "Columns:"]
-    lines += [f"  {col}: {columns[col]}" for col in df.columns]
-    if notes:
-        lines += ["", "Notes:"] + [f"  {n}" for n in notes]
-
     path = Path(path) if path else FEATURES / f"{name}.csv"
     path.parent.mkdir(parents=True, exist_ok=True)
-    info_path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
     df.to_csv(path, index=False, lineterminator="\n")
-    print(f"wrote {path.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns "
-          f"(explained in {info_path(path).name})")
+    print(f"wrote {path.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns")

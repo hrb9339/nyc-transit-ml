@@ -3,7 +3,6 @@
 Takes the base grid attributes (borough, land area, stations, 2025 night light)
 and every data/features/<name>.csv, joins them on hex_id, and writes
 data/features/hex_features.csv (plain CSV: the header row, then one row per hexagon).
-Each table's sources and column descriptions go to data/features/hex_features_info.txt.
 
 Run the individual scripts first (or after any of them changes):
     python scripts/features_neighborhoods.py
@@ -15,18 +14,15 @@ Run the individual scripts first (or after any of them changes):
     python scripts/features_merge.py
 
 Writes:  data/features/hex_features.csv
-         data/features/hex_features_info.txt   sources and what each column means
 """
 
 import json
-from datetime import date
 
 import pandas as pd
 
-from features_common import FEATURES, HEXGRID, ROOT, read_info
+from features_common import FEATURES, HEXGRID, ROOT
 
 OUT = FEATURES / "hex_features.csv"
-INFO = FEATURES / "hex_features_info.txt"
 BASE_COLUMNS = {
     "hex_id": "hexagon id (matches data/hexgrid.geojson)",
     "borough": "borough containing most of the hexagon",
@@ -41,30 +37,6 @@ BASE_COLUMNS = {
     "lit_pixels": "pixels with radiance > 1",
     "bright_pixels": "pixels with radiance > 50",
 }
-BASE_SOURCES = [
-    "Hexagon grid: scripts/build_hexgrid.py (500 m radius, UTM 18N, cut to NYC shoreline, "
-    "https://data.cityofnewyork.us/resource/gthc-hcne)",
-    "Stations: MTA Subway Stations, data.ny.gov 39hk-dx4f, https://data.ny.gov/Transportation/MTA-Subway-Stations/39hk-dx4f",
-    "2025 night light: scripts/gee_ntl.py, Earth Engine NOAA/VIIRS/DNB/ANNUAL_V22, "
-    "https://developers.google.com/earth-engine/datasets/catalog/NOAA_VIIRS_DNB_ANNUAL_V22",
-]
-
-
-def read_header(path):
-    """Return (title, sources, columns) parsed from a feature file's _info.txt."""
-    title, sources, columns, section = None, [], {}, None
-    for line in read_info(path):
-        text = line.strip()
-        if title is None:
-            title = text
-        elif text in ("Sources:", "Columns:", "Notes:"):
-            section = text
-        elif section == "Sources:" and text.startswith("- "):
-            sources.append(text[2:])
-        elif section == "Columns:" and ": " in text:
-            col, desc = text.split(": ", 1)
-            columns[col] = desc
-    return title, sources, columns
 
 
 def main():
@@ -76,44 +48,17 @@ def main():
                     | {"center_lon": p["center"][0], "center_lat": p["center"][1]})
     df = pd.DataFrame(rows)[list(BASE_COLUMNS)]
 
-    columns = dict(BASE_COLUMNS)
-    blocks = [("Base grid (data/hexgrid.geojson)", BASE_SOURCES)]
     tables = sorted(p for p in FEATURES.glob("*.csv") if p != OUT)
     for path in tables:
-        title, sources, cols = read_header(path)
         table = pd.read_csv(path)
         assert len(table) == len(df) and table.hex_id.is_unique, f"{path.name}: expected one row per hexagon"
         clash = [c for c in table.columns if c != "hex_id" and c in df.columns]
         if clash:
             raise SystemExit(f"{path.name}: columns already present from another table: {clash}")
         df = df.merge(table, on="hex_id", how="left", validate="one_to_one")
-        for c in table.columns:
-            if c != "hex_id":
-                columns[c] = f"[{path.stem}] {cols.get(c, '')}"
-        blocks.append((f"{title} (data/features/{path.name})", sources))
 
-    lines = [
-        "All per-hexagon features for the NYC transit-gap project, one row per hexagon",
-        f"Built {date.today().isoformat()} by scripts/features_merge.py from the tables listed below",
-        "The data is in data/features/hex_features.csv (read with pandas.read_csv)",
-        "",
-        "Sources:",
-    ]
-    for title, sources in blocks:
-        lines.append(f"  {title}")
-        lines += [f"    - {s}" for s in sources]
-    lines += ["", "Columns ([table] = file the column comes from):"]
-    lines += [f"  {c}: {columns[c]}" for c in df.columns]
-    lines += [
-        "",
-        "Notes:",
-        "  [proposals] columns are for validating results only; don't use them as model inputs.",
-        "  Per-table notes and caveats are in each data/features/<table>_info.txt.",
-    ]
-    INFO.write_text("\n".join(lines) + "\n", encoding="utf-8")
     df.to_csv(OUT, index=False, lineterminator="\n")
-    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns from {len(tables)} tables "
-          f"(column descriptions: {INFO.relative_to(ROOT)})")
+    print(f"wrote {OUT.relative_to(ROOT)}: {len(df)} rows, {len(df.columns)} columns from {len(tables)} tables")
 
 
 if __name__ == "__main__":
