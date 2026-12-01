@@ -5,7 +5,8 @@
   2. features_catchment.py   what is within an 800 m walk of each station / candidate
   3. features_network.py     subway network position and service (downloads MTA GTFS once)
   4. features_catchment_exact.py  exact counts within the walk (Census blocks, LODES, PLUTO; ~250 MB once)
-  5. model_ridership.py      every model experiment, back-tests, ablation, candidate scores
+  5. notebooks/02_ridership_model.ipynb   the model: every model experiment, back-tests,
+                             ablation, candidate scores (run in place, so its outputs update)
   6. gap_score.py            Transit Gap Score, time-window models, stations picked one at a time
   7. analysis_rigor.py       how unlike the stations the candidates are (AUC); novelty, out-of-range
                              flag and 90% ranges for every candidate site
@@ -22,7 +23,7 @@ Takes about 15-35 minutes on a laptop. The per-hexagon feature tables (data/feat
 training/candidate tables (data/model/training.csv, candidates.csv) are committed; rebuilding
 those from raw sources is described in the README.
 
-Usage:   python scripts/run_experiments.py [--skip-features] [--no-ablation]
+Usage:   python scripts/run_experiments.py [--skip-features]
 """
 
 import argparse
@@ -44,10 +45,20 @@ def run(script, *args):
     print(f"=== {script}: {time.time() - t:.0f} s", flush=True)
 
 
+def run_notebook(path):
+    """Execute a notebook top to bottom and save it with its new outputs."""
+    t = time.time()
+    print(f"\n=== {path}", flush=True)
+    nb = HERE.parent / path
+    subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute", "--inplace",
+                    "--ExecutePreprocessor.timeout=-1", "--ExecutePreprocessor.kernel_name=python3", str(nb)],
+                   check=True, cwd=nb.parent)
+    print(f"=== {path}: {time.time() - t:.0f} s", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-features", action="store_true", help="reuse the committed catchment/network tables")
-    ap.add_argument("--no-ablation", action="store_true", help="skip the feature-group ablation (saves ~3 min)")
     args = ap.parse_args()
 
     if not args.skip_features:
@@ -62,7 +73,7 @@ def main():
         run("features_catchment.py")
         run("features_network.py")
         run("features_catchment_exact.py")
-    run("model_ridership.py", *([] if args.no_ablation else ["--ablation"]))
+    run_notebook("notebooks/02_ridership_model.ipynb")
     if not (RAW / "walk_graph.npz").exists():
         sys.exit("gap_score.py needs data/raw/walk_graph.npz: run without --skip-features once")
     run("gap_score.py")

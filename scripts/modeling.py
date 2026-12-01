@@ -137,12 +137,6 @@ WS_COUNTS = {"ws_population", "ws_jobs", "ws_floor_area_m2", "ws_res_floor_m2", 
 ACCESS_COLS = ["net_reach_30min", "net_jobs_30min"]   # network access without service level
 
 
-def load():
-    """Old interface (used by model_ridership_gbm.py): train, cand, hexagon features, walk features."""
-    d = load_data()
-    return d.train, d.cand, d.sets["hex"], [c for c in d.sets.get("walk", []) if c.startswith("ws_")]
-
-
 def feature_groups(hex_feats, ws_feats=(), net_feats=()):
     """Feature columns grouped by the source table they come from (for ablation)."""
     tables = {
@@ -210,6 +204,81 @@ def gbm(**kw):
     params = dict(random_state=SEED, learning_rate=0.05, max_iter=500, max_leaf_nodes=15, l2_regularization=1.0,
                   early_stopping=True, validation_fraction=0.15, n_iter_no_change=20) | kw
     return HistGradientBoostingRegressor(**params)
+
+
+# ---------------------------------------------------------------- the 27 models
+
+# Every model as name: (model type, feature columns), in rounds that each add one idea, and the
+# model used to score new sites. notebooks/02_ridership_model.ipynb trains and compares them.
+
+def experiments(d):
+    """{experiment: {model: (estimator, columns)}}"""
+    hexf = d.sets["hex"]
+    ex = {
+        "baselines": {"mean": (mean_model(), hexf),
+                      "people": (people(["population", "jobs", "students"]), hexf),
+                      "linear": (log_linear(), hexf)},
+        "forest": {"rf_no_stud": (rf(), d.sets["hex_no_students"]), "rf": (rf(), hexf)},
+    }
+    if "walk" in d.sets:
+        walk = d.sets["walk"]
+        ex["walk_area"] = {"people_walk": (people(["ws_population", "ws_jobs", "ws_students"]), walk),
+                           "linear_walk": (log_linear(), walk), "rf_walk": (rf(), walk),
+                           "rf_both": (rf(), d.sets["hex+walk"])}
+        # The proposal's floor-area baseline: riders follow building floor area within walking distance.
+        ex["floor_area"] = {"floor_area_walk": (people(["ws_floor_area_m2"]), walk)}
+        ex["boosting"] = {"gbm": (gbm(), hexf), "gbm_walk": (gbm(), walk)}
+    if "hex+net" in d.sets:
+        ex["network"] = {"linear_net": (log_linear(), d.sets["hex+net"]), "rf_net": (rf(), d.sets["hex+net"])}
+        if "walk+net" in d.sets:
+            ex["network"] |= {"linear_walk_net": (log_linear(), d.sets["walk+net"]),
+                              "rf_walk_net": (rf(), d.sets["walk+net"])}
+            # Direct ridership model (transport-planning literature): log riders on people and jobs in
+            # the walk area, service, competition and location, all log-linear, a handful of terms.
+            ex["direct_ridership"] = {"drm": (log_linear_on(DRM_COLS), DRM_COLS)}
+        # Access only: where the station sits in the network (what can be reached in 30 minutes), without
+        # its service level (routes, trains/hour, transfer), which follows demand and is unknown for a new
+        # station. These are the models that can score candidate sites.
+        access = d.sets["hex"] + ACCESS_COLS
+        ex["network_access"] = {"rf_access": (rf(), access), "linear_access": (log_linear(), access),
+                                "drm_access": (log_linear_on(DRM_ACCESS), DRM_ACCESS),
+                                # forest and ridge make different errors; their average beats both
+                                "avg_access": (average(rf=rf(), linear=log_linear()), access)}
+    if "walk_exact" in d.sets:
+        # Walk areas counted from Census blocks and tax lots instead of carried over from hexagons.
+        we = d.sets["walk_exact"]
+        ex["exact_walk"] = {"people_walk_exact": (people(["ex_population", "ex_jobs", "ws_students"]), we),
+                            "linear_walk_exact": (log_linear(), we), "rf_walk_exact": (rf(), we)}
+        if "hex+access+exact" in d.sets:
+            ae = d.sets["hex+access+exact"]
+            ex["exact_walk"] |= {
+                "avg_access_exact": (average(rf=rf(), linear=log_linear()), ae),
+                "drm_exact": (log_linear_on(DRM_EXACT), DRM_EXACT),
+                "drm_access_exact": (log_linear_on(DRM_ACCESS_EXACT), DRM_ACCESS_EXACT)}
+    return ex
+
+
+SERVICE_COLS = ["net_routes", "net_stations", "net_transfer", "net_peak_trains_hr", "net_daily_trains"]
+DRM_COLS = ["ws_population", "ws_jobs", "ws_students", "ws_retail_floor_m2", "net_peak_trains_hr", "net_routes",
+            "net_transfer", "net_jobs_30min", "nearest_other_station_m", "km_to_midtown"]
+DRM_ACCESS = [c for c in DRM_COLS if c not in SERVICE_COLS]
+EXACT_SWAP = {"ws_population": "ex_population", "ws_jobs": "ex_jobs", "ws_retail_floor_m2": "ex_retail_floor_m2"}
+DRM_EXACT = [EXACT_SWAP.get(c, c) for c in DRM_COLS]
+DRM_ACCESS_EXACT = [EXACT_SWAP.get(c, c) for c in DRM_ACCESS]
+# The model that scores candidate sites: the best held-out model that uses no service-level feature
+# (see the network_access experiment and the back-tests in summary.md for why). With the exact walk-area
+# counts (features_catchment_exact.py) it improves on every metric and both back-tests; without them
+# (data not built) the runner falls back to avg_access.
+SCORING_MODEL = "avg_access_exact"
+FALLBACK_SCORING_MODEL = "avg_access"
+HUDSON_YARDS = {"471": "34 St-Hudson Yards (7)"}   # 7 line extension, opened 2015-09-13
+BACKTEST_MODELS = ["rf", "rf_net", "drm", "rf_access", "linear_access", "drm_access", "avg_access",
+                   "drm_exact", "drm_access_exact", "avg_access_exact"]
+
+
+def scoring_model(specs):
+    """Name of the model used to score candidates: SCORING_MODEL if its data exist, else the fallback."""
+    return SCORING_MODEL if SCORING_MODEL in specs else FALLBACK_SCORING_MODEL
 
 
 # ---------------------------------------------------------------- evaluation

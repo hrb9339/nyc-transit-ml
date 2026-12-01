@@ -4,7 +4,7 @@ Every row has a `table` column saying which result it belongs to:
 
   table = model_comparison   one row per model (27): what kind of model it is, which features it
                              sees, its held-out scores and its back-tests on real new stations.
-                             From cv_metrics.csv and backtests.csv (scripts/model_ridership.py).
+                             From cv_metrics.csv and backtests.csv (notebooks/02_ridership_model.ipynb).
   table = site_prediction    one row per candidate site (hexagon without a station): predicted
                              riders, its 90% range, new riders, ranks and the final verdict.
                              From final_ranking.csv (scripts/uncertainty_qrf.py).
@@ -12,14 +12,13 @@ Every row has a `table` column saying which result it belongs to:
 Columns that don't apply to a row are left empty. Filter on `table` to get one result, e.g. in pandas:
     pd.read_csv("results.csv").query("table == 'model_comparison'").dropna(axis=1, how="all")
 
-Usage:   python scripts/make_results.py   (after model_ridership.py and uncertainty_qrf.py)
+Usage:   python scripts/make_results.py   (after notebooks/02_ridership_model.ipynb and uncertainty_qrf.py)
 """
 
 import pandas as pd
 
 from features_common import ROOT
-from model_ridership import SCORING_MODEL
-from modeling import OUT
+from modeling import OUT, SCORING_MODEL
 
 # What each model is, in plain words: (model type, features it sees, uses service level?)
 MODELS = {

@@ -1,5 +1,5 @@
 """Report figures, drawn only from the files in data/model/results/ (so every figure matches
-the logged numbers). Run after model_ridership.py, gap_score.py and analysis_rigor.py.
+the logged numbers). Run after notebooks/02_ridership_model.ipynb, gap_score.py and analysis_rigor.py.
 
   fig_model_ladder     every model's held-out R² (cv_metrics.csv)
   fig_backtests        recent stations predicted as if new (backtests.csv, cv_metrics.csv)

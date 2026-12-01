@@ -13,5 +13,7 @@ matplotlib==3.11.2
 tabulate==0.10.0       # markdown tables in the summaries
 pypdf==7.2.0           # MTA appendix text (scripts/validate_external.py)
 rasterio==1.4.4        # night light on other grid sizes (scripts/build_hexgrid.py)
+nbconvert==7.17.2      # runs notebooks/02_ridership_model.ipynb (the model)
+ipykernel==7.4.0
 # Only for rebuilding the night-light features from scratch:
 # earthengine-api

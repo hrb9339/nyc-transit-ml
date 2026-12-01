@@ -11,7 +11,7 @@ NEED (descriptive, every hexagon; the proposal's Transit Gap Score)
            than a comfortable walk from the subway
 
 OPPORTUNITY (model, candidate hexagons)
-  The scoring model (model_ridership.SCORING_MODEL) is trained on each time-window target
+  The scoring model (modeling.SCORING_MODEL) is trained on each time-window target
   (mean weekday entries per station complex in that window, data/ridership/station_hourly.csv,
   last 6 months) and on the 2025 daily target; each is scored with the same neighborhood /
   borough holdout and logged to experiments.csv. A candidate's new riders in a window =
@@ -44,8 +44,7 @@ from sklearn.base import clone
 from build_training_table import competition
 from features_catchment import catchments
 from features_common import DATA, FEATURES, RAW
-from model_ridership import experiments, scoring_model
-from modeling import OUT, evaluate, load_data, log_experiment
+from modeling import OUT, evaluate, experiments, load_data, log_experiment, scoring_model
 
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
 WINDOWS = {   # weekday clock hours

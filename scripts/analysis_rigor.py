@@ -18,7 +18,7 @@ distribution-shift results (AUC, error vs novelty, out-of-range counts) to rigor
 scripts/uncertainty_qrf.py uses novelty and out_of_range (only sites inside the training range can
 be recommended) and imports neighborhood_folds, novelty_space and novelty from here.
 
-Usage:   python scripts/analysis_rigor.py   (after model_ridership.py)
+Usage:   python scripts/analysis_rigor.py   (after notebooks/02_ridership_model.ipynb)
 """
 
 from datetime import date
@@ -35,8 +35,7 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
-from model_ridership import experiments, scoring_model
-from modeling import OUT, SEED, load_data
+from modeling import OUT, SEED, experiments, load_data, scoring_model
 
 ALPHA = 0.10   # 90% intervals
 K_NOVELTY = 10

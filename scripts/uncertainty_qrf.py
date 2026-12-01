@@ -1,7 +1,7 @@
 """Ranges instead of single numbers: Quantile Regression Forest (QRF) and conformalized quantile
 regression (CQR) for the scoring model, and the final cautious ranking of candidate sites.
 
-The scoring model (avg_access_exact, see model_ridership.py) predicts one number per site. A QRF is
+The scoring model (avg_access_exact, see notebooks/02_ridership_model.ipynb) predicts one number per site. A QRF is
 the same kind of forest, but each leaf keeps the ridership of the training stations that fell in it,
 so it can read off a low and a high value (here the 5th and 95th percentiles: a 90% range). Conformal
 calibration then widens or narrows the ranges until 90% of held-out stations really fall inside.
@@ -27,7 +27,7 @@ not out of the training range; **promising but uncertain** if it is in the top 2
 riders only.
 
 Writes data/model/results/uncertainty_intervals.csv, final_ranking.csv, uncertainty_summary.md.
-Usage:   python scripts/uncertainty_qrf.py   (after model_ridership.py, gap_score.py, analysis_rigor.py)
+Usage:   python scripts/uncertainty_qrf.py   (after notebooks/02_ridership_model.ipynb, gap_score.py, analysis_rigor.py)
 """
 
 from datetime import date
@@ -41,8 +41,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 
 from analysis_rigor import neighborhood_folds, novelty, novelty_space
-from model_ridership import experiments, scoring_model
-from modeling import OUT, SEED, load_data, log_experiment, metrics
+from modeling import OUT, SEED, experiments, load_data, log_experiment, metrics, scoring_model
 
 ALPHA = 0.10
 Q = [ALPHA / 2, 0.5, 1 - ALPHA / 2]
