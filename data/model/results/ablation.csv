@@ -1,0 +1,16 @@
+group,features,r2_without,drop_in_r2,r2_group_only
+nearby stations (competition),2,0.5883,0.0722,0.1827
+subway network,2,0.6242,0.0364,0.4928
+"income, cars, commuting (ACS)",19,0.6487,0.0118,0.4776
+"people & jobs (Census, LODES)",4,0.6569,0.0036,0.3821
+neighborhood type,1,0.6581,0.0024,-0.0155
+students,7,0.6592,0.0013,0.1411
+destinations,14,0.6592,0.0013,0.2816
+night-light trend (VIIRS),17,0.6596,0.0009,0.2712
+distance to Midtown/downtown,2,0.6598,0.0007,0.4368
+bus service,10,0.6603,0.0002,0.3099
+borough & area,5,0.6606,-0.0,0.3073
+street network,5,0.6609,-0.0004,0.134
+night light 2025,5,0.6627,-0.0022,0.1739
+other rail,11,0.6644,-0.0038,0.3535
+land use & buildings (PLUTO),25,0.6655,-0.005,0.4502
