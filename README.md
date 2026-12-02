@@ -52,8 +52,6 @@ The per-hexagon feature tables (`data/features/`) and the training tables (`data
 
 **The model is `notebooks/02_ridership_model.ipynb`**: it trains and compares the 27 models, back-tests them, picks the scoring model, predicts every candidate site and saves the results the next steps use (`cv_metrics.csv`, `backtests.csv`, `candidate_predictions.csv`, `summary.md`). Every step's output is saved in the notebook, including the model-comparison and back-test figures, so it can be read on GitHub without running it. Its building blocks (data loading, model types, testing protocol, the list of 27 models) are also in `scripts/modeling.py`, which the other scripts import. Rerunning it takes about 15 minutes; the seed is fixed, so the numbers come out the same.
 
-`notebooks/01_baseline_random_forest.ipynb` is the first stage of the modeling: baselines, a first random forest, tree settings, feature-group ablation and failure analysis, before the network features were added.
-
 ## Team
 
 Hriday, Aviral and Khushi (NYU Machine Learning).
