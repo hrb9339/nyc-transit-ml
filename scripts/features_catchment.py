@@ -1,28 +1,4 @@
-"""What is within an 800 m walk of each station and each candidate site.
-
-The first model described each station by the 500 m hexagon it sits in, so the
-127 stations that share a hexagon look identical, and a station near a hexagon
-edge is described by the wrong side of it. This describes every point by its
-walking catchment instead: the area reachable within 800 m along streets and
-paths (the walk network from scripts/features_walk.py), as a polygon.
-
-Each per-hexagon feature is carried onto the catchment by area overlap:
-  - counts (people, jobs, floor area, bus trips, destinations, ...) are summed in
-    proportion to the share of each hexagon's land the catchment covers;
-  - rates and shares (income, share renters, night light, distances, ...) are
-    averaged, weighted by the overlap area;
-  - densities are recomputed as catchment count / catchment land.
-Students are counted exactly from the school and college points.
-
-Points: subway station complexes (training rows, at the MTA complex location) and
-hexagons without a station (candidates, at the hexagon center), so both are
-described the same way.
-
-Writes:  data/model/catchment_stations.csv    one row per station complex, ws_* columns
-         data/model/catchment_candidates.csv  one row per candidate hexagon, ws_* columns
-Usage:   python scripts/features_catchment.py   (after features_walk.py, features_students.py,
-                                                 build_training_table.py)
-"""
+"""What is within an 800 m walk of each station and each candidate site."""
 
 import geopandas as gpd
 import numpy as np
@@ -39,8 +15,7 @@ WALK_M = 800
 MODEL = MODEL_DIR
 to_utm = Transformer.from_crs("EPSG:4326", UTM, always_xy=True).transform
 
-# Per-hexagon features that add up over an area (summed by land share); everything else
-# numeric is averaged by overlap area. Densities are recomputed from the sums.
+# Per-hexagon features that add up over an area (summed by land share)
 EXTENSIVE = [
     "land_km2", "ntl_sum", "lit_pixels", "bright_pixels", "acs_population", "households", "workers",
     "transit_commuters", "no_vehicle_households", "bus_stops", "bus_stop_events_weekday", "bus_trips_weekday",
@@ -49,7 +24,7 @@ EXTENSIVE = [
     "shopping_center_floor_m2", "venues", "destinations", "lot_area_km2", "res_units", "buildings",
     "floor_area_m2", "res_floor_m2", "com_floor_m2", "office_floor_m2", "retail_floor_m2", "industrial_floor_m2",
 ]
-DENSITIES = {   # recomputed: numerator / ws_land_km2
+DENSITIES = {  # recomputed: numerator / ws_land_km2
     "pop_density": "population", "job_density": "jobs", "bus_trips_per_km2": "bus_trips_weekday",
     "res_units_per_km2": "res_units", "ntl_density": "ntl_sum",
 }
@@ -68,7 +43,7 @@ def catchments(lon, lat, graph, x, y, tree, keep_ids):
             pts = shapely.multipoints(np.column_stack([np.append(x[nodes], cx), np.append(y[nodes], cy)]))
             polys.append(shapely.concave_hull(pts, ratio=0.3).buffer(25))
         else:
-            polys.append(shapely.Point(cx, cy).buffer(100))   # off-network: a small disc, flagged below
+            polys.append(shapely.Point(cx, cy).buffer(100))  # off-network: a small disc, flagged below
     return polys, snap_d
 
 
@@ -81,14 +56,14 @@ def describe(ids, polys, snap_d, hexes, feats, schools):
                      keep_geom_type=True)
     ov["a"] = ov.area
     ov = ov.merge(feats, on="hex_id", how="left").copy()
-    ov["share_of_hex"] = ov.a / ov.hex_m2                  # for counts
-    ov["share_of_ws"] = ov.a / ov.groupby("pid").a.transform("sum")   # for rates
+    ov["share_of_hex"] = ov.a / ov.hex_m2  # for counts
+    ov["share_of_ws"] = ov.a / ov.groupby("pid").a.transform("sum")  # for rates
 
     numeric = [c for c in feats.columns if c != "hex_id"]
     ext = [c for c in EXTENSIVE if c in numeric]
     inten = [c for c in numeric if c not in ext and c not in DENSITIES]
     sums = ov[ext].mul(ov.share_of_hex, axis=0).groupby(ov.pid).sum()
-    # Weighted means skip missing values: renormalize by the weight of the non-missing rows.
+    # Weighted means skip missing values: renormalize by the weight of the non-missing rows
     vals = ov[inten]
     w = vals.notna().mul(ov.share_of_ws, axis=0)
     means = vals.fillna(0).mul(ov.share_of_ws, axis=0).groupby(ov.pid).sum() / w.groupby(ov.pid).sum()
@@ -96,7 +71,7 @@ def describe(ids, polys, snap_d, hexes, feats, schools):
     land = base.land_km2.where(base.land_km2 > 0.01)
     extra = {d: base[num] / land for d, num in DENSITIES.items()}
 
-    # Students: exact counts of school and college points inside the catchment.
+    # Students: exact counts of school and college points inside the catchment
     pts = gpd.GeoDataFrame(schools, geometry=gpd.points_from_xy(schools.longitude, schools.latitude),
                            crs="EPSG:4326").to_crs(UTM)
     hit = gpd.sjoin(pts[["kind", "students", "geometry"]], ws[["pid", "geometry"]], predicate="within")

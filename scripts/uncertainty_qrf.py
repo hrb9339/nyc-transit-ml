@@ -1,34 +1,4 @@
-"""Ranges instead of single numbers: Quantile Regression Forest (QRF) and conformalized quantile
-regression (CQR) for the scoring model, and the final cautious ranking of candidate sites.
-
-The scoring model (avg_access_exact, see notebooks/02_ridership_model.ipynb) predicts one number per site. A QRF is
-the same kind of forest, but each leaf keeps the ridership of the training stations that fell in it,
-so it can read off a low and a high value (here the 5th and 95th percentiles: a 90% range). Conformal
-calibration then widens or narrows the ranges until 90% of held-out stations really fall inside.
-
-Interval methods compared (all 90%, on the log scale, same neighborhood folds, nested so that
-calibration never sees the neighborhood it is checked on):
-
-  tree_spread      5th-95th percentile of the scoring forest's individual trees (uncalibrated)
-  qrf              QRF 5th-95th percentiles (uncalibrated)
-  conformal_novelty  scoring model +- q x novelty (the intervals of analysis_rigor.py)
-  cqr              QRF percentiles, conformalized (Romano et al. 2019)
-  cqr_scoring      the scoring model's prediction with the QRF's local spread around it, conformalized:
-                   keeps the point prediction of the scoring model, lets the QRF decide where the range
-                   is wide or narrow
-
-The method used for candidates: the narrowest (lowest interval score) of those whose coverage is
-at least 88% overall and 85% on the most novel fifth of stations; ties go to the simpler method.
-
-Then the final ranking of eligible candidate sites: expected new riders, cautious new riders (low
-end of the 90% range x share of the walk area not near rail), need, and the one-at-a-time pick.
-A site is **recommended** if it is in the top 20 both by expected and by cautious new riders and is
-not out of the training range; **promising but uncertain** if it is in the top 20 by expected new
-riders only.
-
-Writes data/model/results/uncertainty_intervals.csv, final_ranking.csv, uncertainty_summary.md.
-Usage:   python scripts/uncertainty_qrf.py   (after notebooks/02_ridership_model.ipynb, gap_score.py, analysis_rigor.py)
-"""
+"""Ranges instead of single numbers."""
 
 from datetime import date
 
@@ -47,7 +17,7 @@ ALPHA = 0.10
 Q = [ALPHA / 2, 0.5, 1 - ALPHA / 2]
 TOP = 20
 MIN_COVERAGE, MIN_COVERAGE_NOVEL = 0.88, 0.85
-SIMPLICITY = ["conformal_novelty", "cqr_scoring", "cqr", "qrf", "tree_spread"]   # tie-break order
+SIMPLICITY = ["conformal_novelty", "cqr_scoring", "cqr", "qrf", "tree_spread"]  # tie-break order
 
 
 def qrf(**kw):
@@ -81,8 +51,7 @@ def base_preds(est, cols, train, y, tr, te, nov):
 
 
 def raw_bounds(b):
-    """Uncalibrated bounds and the conformity score of each method: interval = [lo - s, hi + s]
-    (additive) or p +- s x scale (scaled)."""
+    """Uncalibrated bounds and the conformity score of each method: interval = [lo."""
     shift = b["p"] - b["q_med"]
     return {
         "tree_spread": ("fixed", b["t_lo"], b["t_hi"]),
@@ -94,7 +63,7 @@ def raw_bounds(b):
 
 
 def calibrate(kind, a, c, y):
-    """q-hat from calibration rows (finite-sample corrected quantile)."""
+    """Q-hat from calibration rows (finite-sample corrected quantile)."""
     if kind == "fixed":
         return 0.0
     n = len(y)
@@ -135,7 +104,7 @@ def main():
         print(f"  fold {k + 1}/5")
         inner = [(tr[a], tr[b]) for a, b in GroupKFold(5, shuffle=True, random_state=SEED + 1)
                  .split(tr, groups=train.nta2020.iloc[tr])]
-        cal = {m: ([], [], [], []) for m in methods}   # calibration rows: kind, a, c, y
+        cal = {m: ([], [], [], []) for m in methods}  # calibration rows: kind, a, c, y
         for itr, ite in inner:
             for m, (kind, a, c) in raw_bounds(base_preds(est, cols, train, y, itr, ite, nov)).items():
                 cal[m][0].append(kind), cal[m][1].append(a), cal[m][2].append(c), cal[m][3].append(y[ite])
@@ -170,9 +139,9 @@ def main():
     log_experiment(cv_q, "uncertainty", {"qrf_access_exact": (None, cols)},
                    note="QRF median, one neighborhood shuffle; intervals in uncertainty_intervals.csv")
 
-    # ---------------------------------------------------------------- candidates
+    # candidates
     oof = {k: np.full(len(y), np.nan) for k in ["p", "q_lo", "q_med", "q_hi", "t_lo", "t_hi", "nov"]}
-    for tr, te in folds:   # calibration on out-of-fold predictions of all stations
+    for tr, te in folds:  # calibration on out-of-fold predictions of all stations
         b = base_preds(est, cols, train, y, tr, te, nov)
         for k in oof:
             oof[k][te] = b[k]
@@ -206,7 +175,7 @@ def main():
             "near_any_proposal"]
     f[keep].to_csv(OUT / "final_ranking.csv", index=False)
 
-    # ---------------------------------------------------------------- summary
+    # summary
     fmt = lambda df: df.round(3).to_markdown(index=False)
     show = ["verdict", "rank_expected", "rank_cautious", "borough", "ntaname", "predicted_riders",
             "riders_lo90_final", "riders_hi90_final", "new_riders_cautious", "need_pct_night", "pick"]

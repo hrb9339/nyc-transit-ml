@@ -1,22 +1,4 @@
-"""Real proposed subway/rail lines, and each hexagon's distance to them.
-
-These are used later to check the model: if its top gaps fall along corridors
-that planners have already chosen, that's good evidence it works.
-
-Alignments are approximate and taken from OpenStreetMap:
-  - Interborough Express (IBX): planned light rail on the existing Bay Ridge Branch
-    and Fremont freight tracks, from Sunset Park (Brooklyn) to Jackson Heights (Queens).
-    Freight sidings and yards are dropped; the line is cut at its planned ends.
-  - Second Avenue Subway Phase 2: ways tagged as under construction, up Second Avenue
-    and west along 125th Street (including tail tracks). The separate "125th Street
-    Subway" idea (extending the line west to Broadway) is left out.
-  - Utica Avenue line: a long-proposed extension of the 3/4 trains south from
-    Crown Heights-Utica Av, drawn along Utica Avenue itself (the street the tunnel would follow).
-
-Writes:  data/proposals.geojson                  the three lines (used by validate_external.py)
-         data/features/proposals.csv             distance from each hexagon center to each line
-Usage:   python scripts/features_proposals.py
-"""
+"""Real proposed subway/rail lines, and each hexagon's distance to them."""
 
 import json
 import re
@@ -33,10 +15,10 @@ PBF = RAW / "NewYork.osm.pbf"
 PBF_URL = "https://download.bbbike.org/osm/bbbike/NewYork/NewYork.osm.pbf"
 WALK_M = 800  # "near a line" threshold, same walking radius used for station areas
 
-# Planned ends (lon/lat boxes) used to trim the freight tracks to the IBX route.
-IBX_LON_MIN = -74.02      # west end near 4th Av-Sunset Park; drops the waterfront float-bridge spur
-IBX_LAT_MAX = 40.7475     # north end at Roosevelt Avenue, Jackson Heights
-UTICA_LAT_MAX = 40.6690   # Crown Heights-Utica Av station, where the extension would start
+# Planned ends (lon/lat boxes) used to trim the freight tracks to the IBX route
+IBX_LON_MIN = -74.02  # west end near 4th Av-Sunset Park; drops the waterfront float-bridge spur
+IBX_LAT_MAX = 40.7475  # north end at Roosevelt Avenue, Jackson Heights
+UTICA_LAT_MAX = 40.6690  # Crown Heights-Utica Av station, where the extension would start
 
 LINES = {
     "ibx": ("Interborough Express (planned light rail)", "https://ibx.mta.info/"),

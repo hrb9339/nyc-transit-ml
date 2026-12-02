@@ -1,21 +1,4 @@
-"""Walking access to rail that is not the subway: LIRR, Metro-North and PATH.
-
-The subway model predicts subway riders, but a hexagon next to an LIRR or PATH
-station is not a transit gap even if it is far from the subway. This table lets
-the model (and the gap ranking) see that. The Staten Island Railway is already
-in the subway station data, so it is not repeated here.
-
-Distances are walks along the same OpenStreetMap pedestrian network as walk.csv
-(reuses data/raw/walk_graph.npz, so run features_walk.py first), measured to
-the station's GTFS location (no entrance data for these railroads).
-
-Train counts are from each railroad's GTFS schedule on one ordinary weekday
-(a Wednesday): all departures that day, and departures per hour in the
-7-10 am peak.
-
-Writes:  data/features/rail.csv
-Usage:   python scripts/features_rail.py
-"""
+"""Walking access to rail that is not the subway: LIRR, Metro-North and PATH."""
 
 import heapq
 from datetime import date
@@ -31,8 +14,8 @@ from features_common import RAW, load_hexes, write_features
 from gtfs_common import departures, gtfs_zip, read
 
 WALK_M = 800
-WALK_CAP_M = 5_000    # same cap as walk.csv
-NEAR_GRID_M = 4_000   # ignore stations farther than this from every hexagon center
+WALK_CAP_M = 5_000  # same cap as walk.csv
+NEAR_GRID_M = 4_000  # ignore stations farther than this from every hexagon center
 PEAK = (7, 10)
 
 # name, label, GTFS url, info page, weekday to count trains on
@@ -41,8 +24,7 @@ FEEDS = [
      "https://new.mta.info/developers", date(2026, 11, 18)),
     ("gtfsmnr", "Metro-North", "https://rrgtfsfeeds.s3.amazonaws.com/gtfsmnr.zip",
      "https://new.mta.info/developers", date(2026, 11, 18)),
-    # PATH's published feed (via Trillium) was last valid on 2026-06-01; station
-    # locations have not changed, and its schedule is used as a typical weekday.
+    # PATH's published feed (via Trillium) was last valid on 2026-06-01
     ("path2", "PATH", "http://data.trilliumtransit.com/gtfs/path-nj-us/path-nj-us.zip",
      "https://www.panynj.gov/path/en/schedules-maps.html", date(2026, 5, 13)),
 ]
@@ -78,7 +60,7 @@ def load_stations():
         if "location_type" not in stops:
             stops["location_type"] = "0"
         stops["location_type"] = stops.location_type.fillna("0")
-        # Station = parent station if there is one, else the stop itself.
+        # Station = parent station if there is one, else the stop itself
         stops["station_id"] = stops.parent_station.where(stops.parent_station.notna(), stops.stop_id)
         stations = stops[stops.stop_id == stops.station_id].copy()
 
@@ -90,7 +72,7 @@ def load_stations():
         stations["system"] = label
         stations["weekday_trains"] = stations.station_id.map(daily).fillna(0).astype(int)
         stations["peak_trains_per_hour"] = stations.station_id.map(peak).fillna(0).round(1)
-        stations = stations[stations.weekday_trains > 0]   # drop stops with no service
+        stations = stations[stations.weekday_trains > 0]  # drop stops with no service
         rows.append(stations[["system", "stop_name", "stop_lon", "stop_lat", "weekday_trains",
                               "peak_trains_per_hour"]])
     st = pd.concat(rows, ignore_index=True)
@@ -147,7 +129,7 @@ def main():
         out[col] = np.round(np.minimum(raw, WALK_CAP_M)).astype(int)
     out["other_rail_within_800"] = (raw_all <= WALK_M).astype(int)
 
-    # Stations and trains within an 800 m walk of each center (one short search per station).
+    # Stations and trains within an 800 m walk of each center (one short search per station)
     count = np.zeros(len(hexes), int)
     trains = np.zeros(len(hexes), int)
     hex_by_node = pd.Series(np.arange(len(hexes)), index=h_node).groupby(level=0).agg(list)
@@ -161,7 +143,7 @@ def main():
     out["other_rail_stations_800m"] = count
     out["other_rail_trains_800m"] = trains
 
-    # Any rail at all: the subway entrance walk from walk_graph.npz vs. other rail.
+    # Any rail at all: the subway entrance walk from walk_graph.npz vs. other rail
     subway_raw = g["to_entrance"][h_node] + h_snap
     any_raw = np.minimum(subway_raw, raw_all)
     out["walk_to_any_rail_m"] = np.round(np.minimum(any_raw, WALK_CAP_M)).astype(int)

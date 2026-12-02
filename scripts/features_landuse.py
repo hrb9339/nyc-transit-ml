@@ -1,18 +1,4 @@
-"""Land use and buildings per hexagon, from the city's tax-lot database (PLUTO).
-
-Shows how much of each hexagon is land nobody lives on (parks, cemeteries,
-airports, rail yards) and how much floor space and housing it has.
-
-Lots are assigned to hexagons in two ways:
-  - Ordinary lots (under LARGE_LOT_SQFT) go to the hexagon containing their center point.
-    They are tiny next to a 0.65 km² hexagon, so the error is negligible.
-  - Large lots (airports, cemeteries, big parks, rail yards, housing campuses) are cut
-    by their real outlines, and their area, floor space and units are split between
-    hexagons by the share of the lot inside each.
-
-Writes:  data/features/landuse.csv
-Usage:   python scripts/features_landuse.py
-"""
+"""Land use and buildings per hexagon, from the city's tax-lot database (PLUTO)."""
 
 import json
 import urllib.parse
@@ -34,17 +20,17 @@ FIELDS = ["bbl", "landuse", "bldgclass", "lotarea", "bldgarea", "resarea", "coma
 
 # PLUTO land use codes
 LANDUSE = {
-    "residential": ["01", "02", "03"],   # 1-2 family, walk-up, elevator buildings
-    "mixed": ["04"],                      # residential + commercial
-    "commercial": ["05"],                 # commercial and office
-    "industrial": ["06"],                 # industrial and manufacturing
-    "transport_utility": ["07"],          # airports, rail yards, depots, utilities
-    "institution": ["08"],                # schools, hospitals, government, religious
-    "open_space": ["09"],                 # parks, beaches, outdoor recreation
+    "residential": ["01", "02", "03"],  # 1-2 family, walk-up, elevator buildings
+    "mixed": ["04"],  # residential + commercial
+    "commercial": ["05"],  # commercial and office
+    "industrial": ["06"],  # industrial and manufacturing
+    "transport_utility": ["07"],  # airports, rail yards, depots, utilities
+    "institution": ["08"],  # schools, hospitals, government, religious
+    "open_space": ["09"],  # parks, beaches, outdoor recreation
     "parking": ["10"],
     "vacant": ["11"],
 }
-CEMETERY, AIRPORT = "Z8", "T1"           # building classes
+CEMETERY, AIRPORT = "Z8", "T1"  # building classes
 
 
 def load_lots():
@@ -85,7 +71,7 @@ def main():
     lots = load_lots()
     print(f"PLUTO {lots.version.iloc[0]}: {len(lots):,} lots")
 
-    # Category flags per lot, then values to add up.
+    # Category flags per lot, then values to add up
     for name, codes in LANDUSE.items():
         lots[f"is_{name}"] = lots.landuse.isin(codes)
     lots["is_cemetery"] = lots.bldgclass.eq(CEMETERY)
@@ -102,7 +88,7 @@ def main():
                 "bldgarea_m2", "resarea_m2", "comarea_m2", "officearea_m2", "retailarea_m2", "factryarea_m2",
                 "unitsres", "numbldgs"]
 
-    # Large lots: split by outline overlap with hexagons.
+    # Large lots: split by outline overlap with hexagons
     outlines = load_large_outlines().to_crs(UTM)
     big = lots[lots.lotarea >= LARGE_LOT_SQFT].merge(outlines, on="bbl", how="inner")
     big = gpd.GeoDataFrame(big, geometry="geometry", crs=UTM)
@@ -114,7 +100,7 @@ def main():
     pieces[sum_cols] = pieces[sum_cols].mul(pieces.frac, axis=0)
     big_sums = pieces.groupby("hex_id")[sum_cols].sum()
 
-    # Everything else (and large lots with no outline): by center point.
+    # Everything else (and large lots with no outline): by center point
     small = lots[~lots.bbl.isin(big.bbl)].dropna(subset=["latitude", "longitude"])
     pts = gpd.GeoDataFrame(small, geometry=gpd.points_from_xy(small.longitude, small.latitude), crs="EPSG:4326").to_crs(UTM)
     joined = gpd.sjoin(pts, hexes[["hex_id", "geometry"]], how="inner", predicate="within")

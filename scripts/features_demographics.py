@@ -1,17 +1,4 @@
-"""Population and jobs per hexagon, from Census blocks and LODES.
-
-Population comes straight from the 2020 Census block shapefile (POP20), so no
-separate Census API call is needed. Jobs come from LODES8 Workplace Area
-Characteristics, total jobs per block (C000).
-
-Blocks are small (often a single city block), so a block's population and
-jobs are split across every hexagon it overlaps, in proportion to how much of
-the block's area falls in each one (i.e. assuming people/jobs are spread
-evenly within a block).
-
-Writes:  data/features/demographics.csv
-Usage:   python scripts/features_demographics.py [--lodes-year 2021]
-"""
+"""Population and jobs per hexagon, from Census blocks and LODES."""
 
 import argparse
 import gzip

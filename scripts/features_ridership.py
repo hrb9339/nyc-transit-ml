@@ -1,18 +1,4 @@
-"""Subway ridership per station complex and per hexagon: the model's target.
-
-MTA Subway Hourly Ridership counts entries (OMNY taps and MetroCard swipes) per
-station complex per hour. It replaced the old turnstile data. This adds up a
-full year per complex per day, then averages over ordinary weekdays (federal
-holidays dropped), Saturdays and Sundays. 2019 is pulled the same way as a
-pre-COVID baseline.
-
-Data is fetched one month at a time, aggregated on the server (one row per
-complex per day), and cached in data/raw/ridership/.
-
-Writes:  data/ridership/station_complexes.csv  one row per station complex (training target)
-         data/features/ridership.csv           one row per hexagon (sum over complexes inside it)
-Usage:   python scripts/features_ridership.py [--year 2025] [--baseline 2019]
-"""
+"""Subway ridership per station complex and per hexagon: the model's target."""
 
 import argparse
 import json
@@ -27,7 +13,7 @@ from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from features_common import DATA, RAW, USER_AGENT, load_hexes, write_features
 
-DATASETS = {   # first year covered -> (id, page)
+DATASETS = {  # first year covered -> (id, page)
     2017: ("t69i-h2me", "https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2017-2019/t69i-h2me"),
     2020: ("wujg-7c2s", "https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2020-2024/wujg-7c2s"),
     2025: ("5wq4-mkjj", "https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj"),
@@ -50,7 +36,7 @@ def soql(ds, params, cache):
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=90) as r:
                 body = r.read()
-        except OSError as e:   # timeouts, dropped connections
+        except OSError as e:  # timeouts, dropped connections
             print(f"  {cache}: {e}; retry {attempt + 1}")
             continue
         rows = json.loads(body)
@@ -84,8 +70,7 @@ def daily(year):
         return rows
 
     def one_month(month):
-        # A whole month aggregated on the server times out, so ask one day at a time
-        # and keep the month as one cache file.
+        # A whole month aggregated on the server times out
         path = CACHE / f"daily_{year}_{month:02d}.json"
         if path.exists():
             return pd.DataFrame(json.loads(path.read_bytes()))
@@ -93,7 +78,7 @@ def daily(year):
         with ThreadPoolExecutor(6) as pool:
             m = pd.concat(pool.map(one_day, days), ignore_index=True)
         path.write_text(m.to_json(orient="records"))
-        for day in days:   # the per-day files are now in the month file
+        for day in days:  # the per-day files are now in the month file
             (CACHE / f"day_{day:%Y%m%d}.json").unlink(missing_ok=True)
         print(f"  {year}-{month:02d}: {len(m):,} complex-days")
         return m
@@ -105,8 +90,7 @@ def daily(year):
 
 
 def complexes(year):
-    """Name, borough, mode and location of each complex (from one ordinary weekday;
-    a month-long query times out)."""
+    """Name, borough, mode and location of each complex (from one ordinary weekday; a month-long query times out)."""
     ds = dataset(year)[0]
     c = soql(ds, {
         "$select": "station_complex_id, station_complex, borough, transit_mode, latitude, longitude",
@@ -153,8 +137,7 @@ def main():
     st = st.reset_index()
 
     hexes = load_hexes()
-    # Hexagon each complex falls in; a few waterfront stations sit just outside the
-    # shoreline-clipped cells, so they take the nearest cell (within 300 m).
+    # Hexagon each complex falls in
     pts = gpd.GeoDataFrame(st[[]], geometry=gpd.points_from_xy(st.longitude, st.latitude), crs="EPSG:4326")
     joined = gpd.sjoin_nearest(pts.to_crs("EPSG:32618"), hexes[["hex_id", "geometry"]].to_crs("EPSG:32618"),
                                how="left", max_distance=300)

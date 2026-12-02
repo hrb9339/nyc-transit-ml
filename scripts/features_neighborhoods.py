@@ -1,13 +1,4 @@
-"""Neighborhood of each hexagon (NYC 2020 Neighborhood Tabulation Areas).
-
-Each hexagon gets the NTA that covers the largest part of its land, plus the
-Community District Tabulation Area (CDTA) it sits in and the share of its land
-in that NTA. Used for reporting results by neighborhood and, later, for the
-area-based train/test split (hold out whole neighborhoods or CDTAs).
-
-Writes:  data/features/neighborhoods.csv
-Usage:   python scripts/features_neighborhoods.py
-"""
+"""Neighborhood of each hexagon (NYC 2020 Neighborhood Tabulation Areas)."""
 
 import geopandas as gpd
 

@@ -1,28 +1,4 @@
-"""Travel time to Midtown and Lower Manhattan, door to door by subway.
-
-Most NYC jobs are in Midtown and Lower Manhattan, and a station with a quick
-ride there tends to have more riders. For every hexagon this estimates:
-
-    walk to a subway station + 5 min wait + scheduled ride (with transfers)
-
-to Midtown (Times Sq-42 St or Grand Central-42 St) and to Lower Manhattan
-(Fulton St), taking the best station, not just the nearest one. It also gives
-the straight-line distance to each, which works the same for hexagons with and
-without a station.
-
-Subway network: data/network.json (station-to-station scheduled travel times
-from MTA GTFS, built by scripts/build_data.py). Platforms of different lines
-within 300 m of each other are linked as transfers (walk + 3 min). The Staten
-Island Railway reaches Manhattan by the Staten Island Ferry (25 min ride +
-15 min average wait, St George to Whitehall St/South Ferry).
-
-Walking: the OpenStreetMap network from features_walk.py (data/raw/walk_graph.npz),
-75 m per minute.
-
-Writes:  data/features/midtown.csv
-         data/ridership/station_travel_time.csv   ride time per ridership station complex
-Usage:   python scripts/features_midtown.py
-"""
+"""Travel time to Midtown and Lower Manhattan, door to door by subway."""
 
 import json
 
@@ -41,10 +17,10 @@ TRANSFER_RADIUS_M = 300
 TRANSFER_PENALTY_MIN = 3
 FERRY_MIN = 25 + 15
 CAP_MIN = 150
-MIDTOWN = ["127", "725", "902", "R16", "631", "723", "901"]   # Times Sq-42 St, Grand Central-42 St platforms
-DOWNTOWN = ["229", "418", "A38", "M22"]                        # Fulton St (Manhattan) platforms
-MIDTOWN_POINT = (-73.9817, 40.7540)    # between Times Sq and Grand Central
-DOWNTOWN_POINT = (-74.0080, 40.7100)   # Fulton St
+MIDTOWN = ["127", "725", "902", "R16", "631", "723", "901"]  # Times Sq-42 St, Grand Central-42 St platforms
+DOWNTOWN = ["229", "418", "A38", "M22"]  # Fulton St (Manhattan) platforms
+MIDTOWN_POINT = (-73.9817, 40.7540)  # between Times Sq and Grand Central
+DOWNTOWN_POINT = (-74.0080, 40.7100)  # Fulton St
 
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
 
@@ -66,12 +42,12 @@ def subway_graph():
         a, b = (k[:-1] if k[-1] in "NS" else k for k in key.split("|"))
         if a != b and a in idx and b in idx:
             src.append(idx[a]); dst.append(idx[b]); w.append(seconds / 60)
-    # Transfers between nearby platforms of different lines.
+    # Transfers between nearby platforms of different lines
     tree = cKDTree(np.column_stack([x, y]))
     for i, j in tree.query_pairs(TRANSFER_RADIUS_M):
         t = np.hypot(x[i] - x[j], y[i] - y[j]) * 1.3 / WALK_M_PER_MIN + TRANSFER_PENALTY_MIN
         src += [i, j]; dst += [j, i]; w += [t, t]
-    # Staten Island Ferry.
+    # Staten Island Ferry
     for a, b in [("S31", "142"), ("S31", "R27")]:
         src += [idx[a], idx[b]]; dst += [idx[b], idx[a]]; w += [FERRY_MIN, FERRY_MIN]
 
@@ -85,7 +61,7 @@ def subway_graph():
 def ride_minutes(g, idx, targets):
     """Scheduled minutes from every station to the nearest target station."""
     t = [idx[s] for s in targets if s in idx]
-    d = dijkstra(g.T, directed=True, indices=t, min_only=True)   # reverse graph: from targets back
+    d = dijkstra(g.T, directed=True, indices=t, min_only=True)  # reverse graph: from targets back
     return d
 
 
@@ -96,8 +72,7 @@ def main():
     print(f"{len(ids)} stations; median ride to Midtown {np.nanmedian(ride_mid[np.isfinite(ride_mid)]):.0f} min, "
           f"to Fulton St {np.nanmedian(ride_down[np.isfinite(ride_down)]):.0f} min")
 
-    # Walk network + one extra node per destination linked to every station's street node
-    # with weight = (wait + ride) in walking meters. One Dijkstra then gives door-to-door.
+    # Walk network + one extra node per destination linked to every station's street node with weight =
     wg = np.load(RAW / "walk_graph.npz")
     x, y, keep = wg["x"], wg["y"], wg["in_main"]
     n = len(x)
@@ -141,12 +116,12 @@ def main():
     print(f"hexagons: median {out.minutes_to_midtown.median():.0f} min to Midtown, "
           f"{out.minutes_to_downtown.median():.0f} min to Fulton St; {out.midtown_capped.sum()} capped at {CAP_MIN}")
 
-    # Ride time for each ridership station complex (for the training table).
+    # Ride time for each ridership station complex (for the training table)
     sc_path = DATA / "ridership" / "station_complexes.csv"
     if sc_path.exists():
         sc = pd.read_csv(sc_path)
         cx, cy = to_utm(sc.longitude.values, sc.latitude.values)
-        # A complex can span several platforms: take the best one within 250 m of its point.
+        # A complex can span several platforms: take the best one within 250 m of its point
         st_tree = cKDTree(np.column_stack([sx, sy]))
         rm, rd = [], []
         for px, py in zip(cx, cy):

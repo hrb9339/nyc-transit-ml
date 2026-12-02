@@ -1,11 +1,4 @@
-"""Shared helpers for the per-hexagon feature scripts (scripts/features_*.py).
-
-Every feature table is written to data/features/<name>.csv, one row per hexagon,
-keyed by hex_id. The CSV holds only the data (a header row, then the rows); the data sources
-and what every column means are documented in the script that writes it. Read with:
-
-    pandas.read_csv("data/features/<name>.csv")
-"""
+"""Shared helpers for the per-hexagon feature scripts (scripts/features_*.py)."""
 
 import json
 import os
@@ -17,14 +10,11 @@ import geopandas as gpd
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-RAW = DATA / "raw"          # large downloads, git-ignored
-UTM = "EPSG:32618"          # UTM zone 18N, meters
+RAW = DATA / "raw"  # large downloads, git-ignored
+UTM = "EPSG:32618"  # UTM zone 18N, meters
 USER_AGENT = "nyc-transit-gaps (NYU course project)"
 
-# Grid size. By default everything uses the 500 m grid in data/ (hexgrid.geojson, features/, model/).
-# For the hexagon-size experiment, NYC_GRID=r250 (or r500, r1000: circumradius in meters) sends the
-# grid, its feature tables and its model tables to data/grids/<name>/ instead; scripts that don't
-# depend on the grid (ridership, network.json, raw downloads) are unaffected.
+# Grid size
 GRID = os.environ.get("NYC_GRID", "").strip()
 GRID_DIR = DATA / "grids" / GRID if GRID else DATA
 GRID_RADIUS_M = int(GRID[1:]) if GRID.startswith("r") else 500
@@ -52,7 +42,7 @@ def hex_centers(hexes):
 
 
 def fetch(url, path=None, data=None):
-    """Download `url` (POST if `data` is given). Cache to `path` if given."""
+    """Download `url` (POST if `data` is given)."""
     if path and Path(path).exists():
         return Path(path).read_bytes()
     req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
@@ -72,10 +62,7 @@ OVERPASS_SERVERS = [
 
 
 def overpass(query, cache):
-    """Run an Overpass API query and return the parsed JSON (cached).
-
-    Tries each public server in turn, since any one of them is often busy.
-    """
+    """Run an Overpass API query and return the parsed JSON (cached)."""
     if (RAW / cache).exists():
         return json.loads((RAW / cache).read_bytes())
     data = ("data=" + urllib.parse.quote(query)).encode()
@@ -95,12 +82,7 @@ def overpass(query, cache):
 
 
 def write_features(df, name, title, sources, columns, notes=(), path=None, script=None):
-    """Write `df` to data/features/<name>.csv (or `path`): the header row, then the data.
-
-    title, sources, notes and script document the table in the calling script's code; they are not
-    written out. columns: dict of column name -> meaning, which must list every column in df, so each
-    script keeps a description of what it writes.
-    """
+    """Write `df` to data/features/<name>.csv (or `path`): the header row, then the data."""
     missing = [c for c in df.columns if c not in columns]
     if missing:
         raise ValueError(f"columns without a description: {missing}")

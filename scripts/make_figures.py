@@ -1,14 +1,4 @@
-"""Report figures, drawn only from the files in data/model/results/ (so every figure matches
-the logged numbers). Run after notebooks/02_ridership_model.ipynb, gap_score.py and analysis_rigor.py.
-
-  fig_model_ladder     every model's held-out R² (cv_metrics.csv)
-  fig_backtests        recent stations predicted as if new (backtests.csv, cv_metrics.csv)
-  fig_need_maps        need at night and by day (gap_hexes.csv)
-  fig_opportunity_map  new riders a station would add (gap_hexes.csv, candidate_predictions.csv)
-
-Writes PNG + PDF figures to data/model/results/figures/ (or --out).
-Usage:   python scripts/make_figures.py [--out DIR]
-"""
+"""Report figures, drawn only from the files in data/model/results/ (so every figure matches the logged numbers)."""
 
 import argparse
 from pathlib import Path
@@ -114,8 +104,8 @@ def gap_map(out):
 
     fig, ax = plt.subplots(figsize=(4.6, 4.6))
     el = g.eligible == 1
-    g[g.eligible.isna()].plot(ax=ax, color="#d9d9d9", linewidth=0)                 # has a station
-    g[g.eligible == 0].plot(ax=ax, color="#f2f2f2", linewidth=0)                    # not ranked
+    g[g.eligible.isna()].plot(ax=ax, color="#d9d9d9", linewidth=0)  # has a station
+    g[g.eligible == 0].plot(ax=ax, color="#f2f2f2", linewidth=0)  # not ranked
     g[el].plot(column="new_daily_2025", cmap="viridis", ax=ax, linewidth=0, legend=True,
                legend_kwds={"shrink": 0.6, "label": "new weekday riders"})
     g[el & (g.out_of_range == 1)].boundary.plot(ax=ax, color="black", linewidth=0.35, linestyle=":")

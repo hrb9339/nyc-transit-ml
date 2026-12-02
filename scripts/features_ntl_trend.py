@@ -1,16 +1,4 @@
-"""Night-time light trend per hexagon, 2014-2025, using Google Earth Engine.
-
-Mean VIIRS radiance on each hexagon's land for every year, then how much it
-changed. Rising light is a sign of new development (and future riders).
-
-The annual composites come in two versions: V2.1 covers 2013-2021 and V2.2
-covers 2022 onward. Both use band 'average_masked' (fires, aurora, outliers and
-dim background removed). The script prints the citywide mean per year so any
-jump at the 2021/2022 switch is visible.
-
-Writes:  data/features/ntl_trend.csv
-Usage:   python scripts/features_ntl_trend.py --project ml-ntl-dataset
-"""
+"""Night-time light trend per hexagon, 2014-2025, using Google Earth Engine."""
 
 import argparse
 import json
@@ -57,7 +45,7 @@ def main():
     print("Citywide mean radiance by year (check for a jump at 2021 -> 2022):")
     print("  " + "  ".join(f"{y}:{df[f'ntl_{y}'].mean():.1f}" for y in years))
 
-    # Early and late levels as 3-year averages, so one noisy year doesn't drive the change.
+    # Early and late levels as 3-year averages, so one noisy year doesn't drive the change
     early = df[[f"ntl_{y}" for y in years[:3]]].mean(axis=1)
     late = df[[f"ntl_{y}" for y in years[-3:]]].mean(axis=1)
     df["ntl_early"] = early.round(3)
@@ -65,7 +53,7 @@ def main():
     df["ntl_change"] = (late - early).round(3)
     df["ntl_change_pct"] = ((late - early) / (early + 1) * 100).round(1)
 
-    # Trend: OLS slope of log(radiance + 1) per year, as % growth per year. Fit on every year.
+    # Trend: OLS slope of log(radiance + 1) per year, as % growth per year
     t = np.array(years, dtype=float)
     logs = np.log1p(df[cols].to_numpy())
     slope = np.polyfit(t - t.mean(), logs.T, 1)[0]

@@ -1,23 +1,4 @@
-"""What is within an 800 m walk, counted from the original fine-grained data.
-
-scripts/features_catchment.py carries hexagon values onto each walking catchment by area,
-which assumes people, jobs and floor area are spread evenly inside each 500 m hexagon: a
-smoothed copy of the hexagon features. This counts them directly:
-
-  - people and jobs: 2020 Census blocks (population) and LODES8 workplace jobs, each block's
-    counts split by the share of the block's area inside the catchment (blocks are small,
-    typically one city block, so this is close to exact);
-  - buildings: every PLUTO tax lot whose center point lies inside the catchment (floor area by
-    use, housing units, buildings, lot area).
-
-Same catchments as features_catchment.py (800 m along the OpenStreetMap walking network) for
-the same points: every subway station complex and every candidate hexagon center.
-
-Writes:  data/model/catchment_exact_stations.csv    one row per station complex, ex_* columns
-         data/model/catchment_exact_candidates.csv  one row per candidate hexagon
-Usage:   python scripts/features_catchment_exact.py   (after features_walk.py; downloads the Census
-         blocks, LODES and PLUTO once, ~250 MB, into data/raw/)
-"""
+"""What is within an 800 m walk, counted from the original fine-grained data."""
 
 import geopandas as gpd
 import numpy as np
@@ -40,14 +21,14 @@ def count(polys, ids, blocks, lots):
     ws = gpd.GeoDataFrame({"pid": ids}, geometry=polys, crs=UTM)
     area_km2 = ws.set_index("pid").area / 1e6
 
-    # Blocks: split each block's people and jobs by the share of its area inside the catchment.
+    # Blocks: split each block's people and jobs by the share of its area inside the catchment
     ov = gpd.overlay(ws, blocks[["population", "jobs", "block_m2", "geometry"]], how="intersection",
                      keep_geom_type=True)
     share = ov.area / ov.block_m2
     people = (ov.population * share).groupby(ov.pid).sum()
     jobs = (ov.jobs * share).groupby(ov.pid).sum()
 
-    # Lots: whole lot to the catchment containing its center point.
+    # Lots: whole lot to the catchment containing its center point
     hit = gpd.sjoin(lots, ws, predicate="within")
     g = hit.groupby("pid")
     out = pd.DataFrame(index=pd.Index(ids, name="pid"))
@@ -63,7 +44,7 @@ def count(polys, ids, blocks, lots):
     land = out.ex_area_km2.where(out.ex_area_km2 > 0.01)
     out["ex_pop_density"] = out.ex_population / land
     out["ex_job_density"] = out.ex_jobs / land
-    out["ex_floor_area_ratio"] = out.ex_floor_area_m2 / (land * 1e6)   # floor area per m² of catchment
+    out["ex_floor_area_ratio"] = out.ex_floor_area_m2 / (land * 1e6)  # floor area per m² of catchment
     return out.round(3).reset_index()
 
 

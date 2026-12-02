@@ -1,23 +1,4 @@
-"""Build the model tables from the per-hexagon features and station ridership.
-
-Training rows are station complexes (what has ridership), not hexagons. Each
-station gets the features of the hexagon it sits in, plus a few station-level
-columns. Candidate rows are hexagons with no station: the model predicts the
-riders a new station at the hexagon center would get.
-
-A column is only a model input if it means the same thing for an existing
-station and for an imagined new one. Columns measuring distance to the
-existing subway (walk to the nearest entrance, door-to-door time, ...) are near
-zero for every training row and large for every candidate, so the model would
-learn nothing useful from them and extrapolate badly; they are dropped and
-replaced by "competition" columns that work for both: how many other stations
-are close by, and how far the nearest one is.
-
-Writes:  data/model/training.csv        one row per subway station complex (target: weekday_riders)
-         data/model/candidates.csv      one row per hexagon without a station
-         data/model/feature_columns.csv every column: role (feature/target/id/group/info/excluded) and why
-Usage:   python scripts/build_training_table.py   (after features_merge.py and features_midtown.py)
-"""
+"""Build the model tables from the per-hexagon features and station ridership."""
 
 import heapq
 
@@ -35,7 +16,7 @@ WALK_M = 800
 COMPETITION_M = 1000
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
 
-# Columns that are not model inputs, with the reason.
+# Columns that are not model inputs, with the reason
 EXCLUDED = {
     "ids": (["hex_id", "center_lon", "center_lat", "ntaname", "cdtaname", "cdta2020", "nta_share", "nta_count"],
             "identifier or bookkeeping, not a property of the place"),
@@ -53,7 +34,7 @@ EXCLUDED = {
               "partly caused by having a subway station nearby (leaks the answer); share_no_vehicle is the safer signal"),
     "text": (["nearest_other_rail", "nearest_other_rail_system"], "station name / category text"),
 }
-GROUP_COLS = ["nta2020", "borough"]   # for neighborhood holdout cross-validation
+GROUP_COLS = ["nta2020", "borough"]  # for neighborhood holdout cross-validation
 
 
 def local_dijkstra(graph, start, limit):
@@ -73,8 +54,7 @@ def local_dijkstra(graph, start, limit):
 
 
 def column_descriptions():
-    """Column meanings from the existing data/model/feature_columns.csv, so a rebuild keeps them
-    (without the '[not an input: ...]' note, which is added again below)."""
+    """Column meanings from the existing data/model/feature_columns.csv, so a rebuild keeps them."""
     path = MODEL_DIR / "feature_columns.csv"
     if not path.exists():
         return {}
@@ -100,14 +80,13 @@ def main():
 
     excluded = {c: reason for cols, reason in EXCLUDED.values() for c in cols}
     features = [c for c in hexes.columns if c not in excluded and c not in GROUP_COLS]
-    features.append("borough_code")   # borough as a number-free one-hot below
+    features.append("borough_code")  # borough as a number-free one-hot below
     hexes = hexes.assign(borough_code=hexes.borough)
 
-    # ---- training rows: subway station complexes (SIR left out: fares only at 2 stations)
+    # training rows: subway station complexes (SIR left out: fares only at 2 stations)
     sc = sc[sc.transit_mode == "subway"].copy()
     if GRID:
-        # station_complexes.csv records each station's cell on the main 500 m grid; on another grid size,
-        # reassign each station to the cell it falls in (nearest cell within 300 m, as features_ridership does)
+        # station_complexes.csv records each station's cell on the main 500 m grid
         import geopandas as gpd
         cells = load_hexes().to_crs(UTM)
         pts = gpd.GeoDataFrame(sc[[]], geometry=gpd.points_from_xy(sc.longitude, sc.latitude), crs="EPSG:4326")
@@ -127,14 +106,13 @@ def main():
     train.insert(4, "log_weekday_riders", np.round(np.log1p(train.weekday_riders), 4))
     train = pd.get_dummies(train, columns=["borough_code"], prefix="boro", dtype=int)
 
-    # ---- candidate rows: hexagons with no station complex
+    # candidate rows: hexagons with no station complex
     has = set(sc.hex_id)
     cand = hexes[~hexes.hex_id.isin(has) & (hexes.stations == 0)].copy()
     cx, cy = to_utm(cand.center_lon.values, cand.center_lat.values)
     cand["other_stations_1km"], cand["nearest_other_station_m"] = competition(cx, cy, sx, sy, exclude_self=False)
 
-    # Share of the 800 m walking area around the center not already within an 800 m walk of
-    # the subway (or of LIRR/Metro-North/PATH): the "new coverage" a station here would add.
+    # Share of the 800 m walking area around the center not already within an 800 m walk of the subway
     g = np.load(RAW / "walk_graph.npz")
     x, y, keep = g["x"], g["y"], g["in_main"]
     graph = csr_matrix((g["data"], g["indices"], g["indptr"]), shape=(len(x), len(x)))
@@ -169,7 +147,7 @@ def main():
     print(f"training: {len(train)} stations; candidates: {len(cand)} hexagons; {len(model_features)} model features")
     print(f"  candidates with >50% of their walk area uncovered by any rail: {(cand.uncovered_share_any_rail > 0.5).sum()}")
 
-    # ---- column guide
+    # column guide
     own = {
         "station_complex_id": ("id", "MTA station complex id"),
         "station_complex": ("id", "station complex name"),

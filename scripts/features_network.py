@@ -1,34 +1,4 @@
-"""Where each station sits in the subway network.
-
-The first models only describe the area around a station, and their biggest failure
-is transfer hubs: stations served by 5+ lines are under-predicted about 3x (Times Sq,
-Jackson Hts, ...), because they draw riders from the whole network. These features
-describe the station's service and its reach:
-
-  net_routes              routes serving the complex on weekdays, 6 am-9 pm
-  net_stations            stations (GTFS parent stops) in the complex; 2+ = transfer complex
-  net_transfer            1 if the complex joins 2+ stations
-  net_peak_trains_hr      weekday trains stopping per hour, 7-10 am, both directions
-  net_daily_trains        weekday trains stopping, whole day
-  net_reach_30min         station complexes reachable within a 30-minute scheduled ride
-                          (transfers between platforms within 300 m cost walk + 3 min)
-  net_jobs_30min          jobs within 800 m of those complexes (catchment jobs, summed):
-                          an access-to-opportunities measure
-
-Candidates (hexagons without a station) have no service yet, so it is assumed, in two
-scenarios that bracket the answer:
-  local (default)  one route, not a transfer, the median peak / daily trains of one-route
-                   stations; reach and jobs from the nearest station complex with the
-                   extra ride there (straight line at 30 km/h) taken off the 30 minutes
-  extend           the nearest complex's routes and trains (as if its line were extended),
-                   still a single station, same reach rule
-The extend values are written with a `__extend` suffix; the model uses the local ones
-unless a scenario is chosen explicitly.
-
-Writes:  data/model/network_stations.csv     one row per station complex
-         data/model/network_candidates.csv   one row per candidate hexagon (both scenarios)
-Usage:   python scripts/features_network.py   (after build_training_table.py, features_catchment.py)
-"""
+"""Where each station sits in the subway network."""
 
 import io
 import zipfile
@@ -48,7 +18,7 @@ STATIONS_URL = "https://data.ny.gov/resource/39hk-dx4f.csv?$limit=5000"
 STATIONS_PAGE = "https://data.ny.gov/Transportation/MTA-Subway-Stations/39hk-dx4f"
 MODEL = MODEL_DIR
 REACH_MIN = 30
-CANDIDATE_SPEED_KM_PER_MIN = 0.5   # 30 km/h: extra ride from the nearest station to a new one
+CANDIDATE_SPEED_KM_PER_MIN = 0.5  # 30 km/h: extra ride from the nearest station to a new one
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
 
 
@@ -89,7 +59,7 @@ def main():
     ws = pd.read_csv(MODEL / "catchment_stations.csv", dtype={"station_complex_id": str})
     jobs = ws.set_index("station_complex_id").ws_jobs
 
-    # ---- per complex: service
+    # per complex: service
     g = stations.groupby("complex_id")
     cx = pd.DataFrame({
         "net_routes": g.routes.agg(lambda s: len(set().union(*[r for r in s if isinstance(r, set)]))),
@@ -99,11 +69,11 @@ def main():
     })
     cx["net_transfer"] = (cx.net_stations > 1).astype(int)
 
-    # ---- per complex: reach within 30 minutes (min over the complex's platforms)
+    # per complex: reach within 30 minutes (min over the complex's platforms)
     ids, idx, lon, lat, x, y, names, graph = subway_graph()
     stop_complex = dict(zip(stations.gtfs_stop_id, stations.complex_id))
     node_complex = np.array([stop_complex.get(s) for s in ids], dtype=object)
-    minutes = dijkstra(graph, directed=True)   # node x node scheduled minutes
+    minutes = dijkstra(graph, directed=True)  # node x node scheduled minutes
     complexes = sorted(set(c for c in node_complex if c))
     cidx = {c: i for i, c in enumerate(complexes)}
     # complex x complex minutes: min over platforms on both sides
@@ -114,7 +84,7 @@ def main():
     job_vec = jobs.reindex(complexes).fillna(0).to_numpy()
 
     def reach(rows, budget):
-        """complexes and jobs reachable from complex rows within per-row minute budgets."""
+        """Complexes and jobs reachable from complex rows within per-row minute budgets."""
         ok = cm[rows] <= np.asarray(budget)[:, None]
         return ok.sum(axis=1), (ok * job_vec).sum(axis=1)
 
@@ -132,7 +102,7 @@ def main():
              "net_reach_30min", "net_jobs_30min"]
     st = st[["station_complex_id", *feats]]
 
-    # ---- candidates: two service scenarios, reach from the nearest station complex
+    # candidates: two service scenarios, reach from the nearest station complex
     hexf = pd.read_csv(FEATURES / "hex_features.csv")
     cand = pd.read_csv(MODEL / "candidates.csv")[["hex_id"]].merge(
         hexf[["hex_id", "center_lon", "center_lat"]], on="hex_id")

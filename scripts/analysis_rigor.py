@@ -1,27 +1,4 @@
-"""How unlike the training stations are the candidate sites? Novelty, the out-of-range flag and
-90% ranges for every candidate site.
-
-A candidate site can be unlike every station the model learned from. This script tests how
-different candidates are as a group (adversarial validation: can a classifier tell them apart from
-stations? AUC 0.5 = no, 1 = perfectly), measures how unlike each site is (novelty), flags the sites
-beyond the training range, and gives each site a 90% range of predicted riders that is wider where
-the model is extrapolating:
-
-  novelty       mean distance to the 10 most similar training stations from other neighborhoods
-                (log-standardized features)
-  out_of_range  1 if a site's novelty is beyond the 95th percentile of the training stations'
-  riders_lo90,  split-conformal 90% range of predicted riders, scaled by novelty and calibrated on
-  riders_hi90   held-out residuals (whole neighborhoods held out)
-
-It adds these columns to data/model/results/candidate_predictions.csv and writes the
-distribution-shift results (AUC, error vs novelty, out-of-range counts) to rigor_summary.md, with
-three diagnostics: Moran's I on held-out residuals (rigor_moran.csv), the learning curve
-(rigor_learning_curve.csv) and who lives at the top sites vs the high-need ones (rigor_equity.csv).
-scripts/uncertainty_qrf.py uses novelty and out_of_range (only sites inside the training range can
-be recommended) and imports neighborhood_folds, novelty_space and novelty from here.
-
-Usage:   python scripts/analysis_rigor.py   (after notebooks/02_ridership_model.ipynb)
-"""
+"""How unlike the training stations are the candidate sites."""
 
 from datetime import date
 
@@ -44,7 +21,7 @@ from features_common import DATA
 from modeling import OUT, SEED, experiments, load_data, scoring_model
 
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
-ALPHA = 0.10   # 90% intervals
+ALPHA = 0.10  # 90% intervals
 K_NOVELTY = 10
 
 
@@ -60,7 +37,7 @@ def oof_predict(est, X, y, folds):
 
 
 def novelty_space(train_X):
-    """log1p + standardize, fitted on training stations."""
+    """Log1p + standardize, fitted on training stations."""
     return make_pipeline(SimpleImputer(strategy="median"),
                          FunctionTransformer(lambda x: np.log1p(np.clip(x, 0, None))), StandardScaler()).fit(train_X)
 
@@ -86,7 +63,7 @@ def main():
     est, cols = specs[model_name]
     folds = neighborhood_folds(train)
 
-    # Adversarial validation: can a classifier tell stations from candidate sites?
+    # Adversarial validation: can a classifier tell stations from candidate sites
     X_all = pd.concat([train[cols], cand[cols]], ignore_index=True)
     lab = np.r_[np.zeros(len(train)), np.ones(len(cand))]
     clf = make_pipeline(SimpleImputer(strategy="median"),
@@ -103,7 +80,7 @@ def main():
     auc_elig = roc_auc_score(lab[sel], cross_val_predict(clf, X_all[sel], lab[sel], cv=StratifiedKFold(
         5, shuffle=True, random_state=SEED), method="predict_proba")[:, 1])
 
-    # Novelty of every station (against stations from other neighborhoods) and every candidate.
+    # Novelty of every station (against stations from other neighborhoods) and every candidate
     space = novelty_space(train[cols])
     same_nta = [set(np.flatnonzero(train.nta2020.to_numpy() == n)) for n in train.nta2020]
     nov_train = novelty(space, train[cols], train[cols], exclude=same_nta)
@@ -111,7 +88,7 @@ def main():
     limit = np.percentile(nov_train, 95)
     cand_flag = nov_cand > limit
 
-    # 90% ranges: held-out errors divided by novelty, 90th percentile, then +- that x novelty.
+    # 90% ranges: held-out errors divided by novelty, 90th percentile, then +- that x novelty
     p_oof = oof_predict(est, train[cols], y, folds)
     abs_err = np.abs(p_oof - y)
     q_final = np.quantile(abs_err / nov_train, 1 - ALPHA)
@@ -125,7 +102,7 @@ def main():
     cp["riders_hi90"] = np.round(np.expm1(lp + q_final * cp.novelty))
     cp.to_csv(OUT / "candidate_predictions.csv", index=False)
 
-    # Does held-out error grow with novelty?
+    # Does held-out error grow with novelty
     q = pd.qcut(nov_train, 5, labels=[f"Q{i}" for i in range(1, 6)])
     err_by_nov = pd.DataFrame({"novelty": nov_train, "abs_error_log": abs_err, "quintile": q}) \
         .groupby("quintile", observed=True).agg(stations=("novelty", "size"), novelty_mean=("novelty", "mean"),
@@ -144,7 +121,7 @@ def main():
           f"{cand_flag.sum()} of {len(cand)} ({cand_flag[elig_mask].sum()} of {elig_mask.sum()} eligible). "
           "Their novelty, the flag and novelty-scaled 90% ranges are added to candidate_predictions.csv.", ""]
 
-    # Do held-out errors cluster in space? (Moran's I on residuals, 8 nearest stations)
+    # Do held-out errors cluster in space
     print("spatial autocorrelation")
     sc = pd.read_csv(DATA / "ridership" / "station_complexes.csv", dtype={"station_complex_id": str})
     xy = train[["station_complex_id"]].merge(sc[["station_complex_id", "longitude", "latitude"]], how="left")
@@ -166,7 +143,7 @@ def main():
            "I near 0 = errors are spatially random; positive and significant = neighbouring stations are "
            "mis-predicted together, i.e. something spatial is missing from the features.", ""]
 
-    # Would more stations help? (held-out R² as whole neighborhoods are subsampled from training)
+    # Would more stations help
     print("learning curve")
     lc = []
     rng = np.random.default_rng(SEED)
@@ -185,7 +162,7 @@ def main():
     md += ["## Would more stations help? (held-out R² vs training size, whole neighborhoods subsampled)", "",
            fmt(lc.set_index("train_fraction")), ""]
 
-    # Who lives where the model points? (population-weighted ACS, top sites vs high-need vs all)
+    # Who lives where the model points
     print("equity")
     base_ids = cp[cp.eligible == 1].sort_values("new_riders", ascending=False).hex_id.tolist()
     gh = pd.read_csv(OUT / "gap_hexes.csv")

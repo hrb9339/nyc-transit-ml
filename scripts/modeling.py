@@ -1,19 +1,4 @@
-"""Shared modelling code for the station-ridership model: one source of truth for the
-data, the evaluation protocol, the model builders and the analyses, so every script
-and notebook scores models the same way.
-
-    from modeling import load_data, splits, evaluate, rf, log_linear, ...
-
-Protocol (fixed for every experiment):
-  - target: log(1 + mean weekday entries per station complex, 2025) unless stated
-  - neighborhood holdout: GroupKFold(5) by 2020 NTA, repeated over REPEATS shuffles and
-    averaged (one split moves R² by ~0.02); r2_log_sd is the spread over shuffles
-  - borough holdout: leave one borough out (the harder "new area" test)
-  - linear models log-transform features before standardizing (counts have long tails)
-  - anything tuned is tuned inside the training folds, never on the folds it is scored on
-  - every run is appended to data/model/results/experiments.csv (date, git commit,
-    experiment, features, metrics), the record of what changed at each step
-"""
+"""Shared modelling code for the station-ridership model."""
 
 import subprocess
 from dataclasses import dataclass, field
@@ -42,19 +27,19 @@ SEED = 0
 REPEATS = 3
 STUDENT_COLS = ["students", "students_k12_public", "students_k12_private", "students_college",
                 "student_density", "k12_schools", "college_campuses"]
-STATION_COLS = ["other_stations_1km", "nearest_other_station_m"]   # competition: defined for stations and candidates
-SAS = {"477": "72 St (Q)", "476": "86 St (Q)", "475": "96 St (Q)"}   # Second Avenue Subway, opened 2017-01-01
-MIN_DAYS = 300   # stations open fewer days in 2025 (Rockaway closures) are flagged
+STATION_COLS = ["other_stations_1km", "nearest_other_station_m"]  # competition: defined for stations and candidates
+SAS = {"477": "72 St (Q)", "476": "86 St (Q)", "475": "96 St (Q)"}  # Second Avenue Subway, opened 2017-01-01
+MIN_DAYS = 300  # stations open fewer days in 2025 (Rockaway closures) are flagged
 
 
-# ---------------------------------------------------------------- data
+# data
 
 @dataclass
 class Data:
-    train: pd.DataFrame            # one row per subway station complex
-    cand: pd.DataFrame             # one row per candidate hexagon
-    sets: dict = field(default_factory=dict)   # feature-set name -> column list
-    groups: dict = field(default_factory=dict) # feature group name -> column list (for ablation)
+    train: pd.DataFrame  # one row per subway station complex
+    cand: pd.DataFrame  # one row per candidate hexagon
+    sets: dict = field(default_factory=dict)  # feature-set name -> column list
+    groups: dict = field(default_factory=dict)  # feature group name -> column list (for ablation)
 
     @property
     def y(self):
@@ -66,16 +51,13 @@ def _read(path, **kw):
 
 
 def load_data():
-    """Training stations and candidate hexagons with every feature set joined:
-    hexagon features (training table), students (by hex_id), 800 m walk-area features
-    and network features (by station / hexagon) when their files exist."""
+    """Training stations and candidate hexagons with every feature set joined."""
     cols = pd.read_csv(MODEL / "feature_columns.csv")
     hex_feats = cols[cols.role == "feature"].column.tolist()
     train = _read(MODEL / "training.csv", dtype={"station_complex_id": str})
     cand = _read(MODEL / "candidates.csv")
     stud = _read(FEATURES / "students.csv")
-    # The main grid's training table predates the student counts, so they are joined here; a table
-    # rebuilt later (other grid sizes) already has them, so only missing columns are added.
+    # The main grid's training table predates the student counts, so they are joined here
     add = ["hex_id", *[c for c in stud.columns if c != "hex_id" and c not in train.columns]]
     if len(add) > 1:
         train = train.merge(stud[add], on="hex_id", how="left", validate="many_to_one")
@@ -105,13 +87,13 @@ def load_data():
         cand = cand.merge(ex_c, on="hex_id", how="left", validate="one_to_one")
 
     numeric = set(hex_feats) | set(STUDENT_COLS) | set(ws_feats) | set(net_feats) | set(ex_feats)
-    for c in train.columns:   # 0/1 dummies are read as int: keep every feature float
+    for c in train.columns:  # 0/1 dummies are read as int: keep every feature float
         if c in numeric:
             train[c] = train[c].astype(float)
-    train = train.copy()   # defragment after the merges
+    train = train.copy()  # defragment after the merges
     train["full_year"] = (train.days_with_data >= MIN_DAYS).astype(int)
 
-    hexf = hex_feats + [c for c in STUDENT_COLS if c not in hex_feats]   # rebuilt grids already list them
+    hexf = hex_feats + [c for c in STUDENT_COLS if c not in hex_feats]  # rebuilt grids already list them
     boro = [f for f in hex_feats if f.startswith("boro_")]
     sets = {"hex": hexf, "hex_no_students": [c for c in hex_feats if c not in STUDENT_COLS]}
     if ws_feats:
@@ -129,12 +111,11 @@ def load_data():
     return Data(train, cand, sets, feature_groups(hex_feats, ws_feats, net_feats))
 
 
-# walk-area columns that are counts or densities carried over from hexagons; features_catchment_exact.py
-# counts these directly (ex_*), so the exact walk set drops them
+# walk-area columns that are counts or densities carried over from hexagons
 WS_COUNTS = {"ws_population", "ws_jobs", "ws_floor_area_m2", "ws_res_floor_m2", "ws_com_floor_m2",
              "ws_office_floor_m2", "ws_retail_floor_m2", "ws_industrial_floor_m2", "ws_res_units", "ws_buildings",
              "ws_lot_area_km2", "ws_pop_density", "ws_job_density", "ws_res_units_per_km2", "ws_acs_population"}
-ACCESS_COLS = ["net_reach_30min", "net_jobs_30min"]   # network access without service level
+ACCESS_COLS = ["net_reach_30min", "net_jobs_30min"]  # network access without service level
 
 
 def feature_groups(hex_feats, ws_feats=(), net_feats=()):
@@ -147,7 +128,7 @@ def feature_groups(hex_feats, ws_feats=(), net_feats=()):
     }
     groups = {}
     for name, table in tables.items():
-        if not (FEATURES / f"{table}.csv").exists():   # e.g. no night-light trend on other grid sizes
+        if not (FEATURES / f"{table}.csv").exists():  # e.g. no night-light trend on other grid sizes
             continue
         header = pd.read_csv(FEATURES / f"{table}.csv", nrows=0).columns
         groups[name] = [c for c in header if c in hex_feats]
@@ -163,7 +144,7 @@ def feature_groups(hex_feats, ws_feats=(), net_feats=()):
     return {k: v for k, v in groups.items() if v}
 
 
-# ---------------------------------------------------------------- models
+# models
 
 def mean_model():
     return DummyRegressor()
@@ -206,13 +187,12 @@ def gbm(**kw):
     return HistGradientBoostingRegressor(**params)
 
 
-# ---------------------------------------------------------------- the 27 models
+# the 27 models
 
-# Every model as name: (model type, feature columns), in rounds that each add one idea, and the
-# model used to score new sites. notebooks/02_ridership_model.ipynb trains and compares them.
+# Every model as name: (model type
 
 def experiments(d):
-    """{experiment: {model: (estimator, columns)}}"""
+    """{experiment: {model: (estimator, columns)}}."""
     hexf = d.sets["hex"]
     ex = {
         "baselines": {"mean": (mean_model(), hexf),
@@ -225,7 +205,7 @@ def experiments(d):
         ex["walk_area"] = {"people_walk": (people(["ws_population", "ws_jobs", "ws_students"]), walk),
                            "linear_walk": (log_linear(), walk), "rf_walk": (rf(), walk),
                            "rf_both": (rf(), d.sets["hex+walk"])}
-        # The proposal's floor-area baseline: riders follow building floor area within walking distance.
+        # The proposal's floor-area baseline: riders follow building floor area within walking distance
         ex["floor_area"] = {"floor_area_walk": (people(["ws_floor_area_m2"]), walk)}
         ex["boosting"] = {"gbm": (gbm(), hexf), "gbm_walk": (gbm(), walk)}
     if "hex+net" in d.sets:
@@ -233,19 +213,16 @@ def experiments(d):
         if "walk+net" in d.sets:
             ex["network"] |= {"linear_walk_net": (log_linear(), d.sets["walk+net"]),
                               "rf_walk_net": (rf(), d.sets["walk+net"])}
-            # Direct ridership model (transport-planning literature): log riders on people and jobs in
-            # the walk area, service, competition and location, all log-linear, a handful of terms.
+            # Direct ridership model (transport-planning literature)
             ex["direct_ridership"] = {"drm": (log_linear_on(DRM_COLS), DRM_COLS)}
-        # Access only: where the station sits in the network (what can be reached in 30 minutes), without
-        # its service level (routes, trains/hour, transfer), which follows demand and is unknown for a new
-        # station. These are the models that can score candidate sites.
+        # Access only: where the station sits in the network
         access = d.sets["hex"] + ACCESS_COLS
         ex["network_access"] = {"rf_access": (rf(), access), "linear_access": (log_linear(), access),
                                 "drm_access": (log_linear_on(DRM_ACCESS), DRM_ACCESS),
                                 # forest and ridge make different errors; their average beats both
                                 "avg_access": (average(rf=rf(), linear=log_linear()), access)}
     if "walk_exact" in d.sets:
-        # Walk areas counted from Census blocks and tax lots instead of carried over from hexagons.
+        # Walk areas counted from Census blocks and tax lots instead of carried over from hexagons
         we = d.sets["walk_exact"]
         ex["exact_walk"] = {"people_walk_exact": (people(["ex_population", "ex_jobs", "ws_students"]), we),
                             "linear_walk_exact": (log_linear(), we), "rf_walk_exact": (rf(), we)}
@@ -265,13 +242,10 @@ DRM_ACCESS = [c for c in DRM_COLS if c not in SERVICE_COLS]
 EXACT_SWAP = {"ws_population": "ex_population", "ws_jobs": "ex_jobs", "ws_retail_floor_m2": "ex_retail_floor_m2"}
 DRM_EXACT = [EXACT_SWAP.get(c, c) for c in DRM_COLS]
 DRM_ACCESS_EXACT = [EXACT_SWAP.get(c, c) for c in DRM_ACCESS]
-# The model that scores candidate sites: the best held-out model that uses no service-level feature
-# (see the network_access experiment and the back-tests in summary.md for why). With the exact walk-area
-# counts (features_catchment_exact.py) it improves on every metric and both back-tests; without them
-# (data not built) the runner falls back to avg_access.
+# The model that scores candidate sites
 SCORING_MODEL = "avg_access_exact"
 FALLBACK_SCORING_MODEL = "avg_access"
-HUDSON_YARDS = {"471": "34 St-Hudson Yards (7)"}   # 7 line extension, opened 2015-09-13
+HUDSON_YARDS = {"471": "34 St-Hudson Yards (7)"}  # 7 line extension, opened 2015-09-13
 BACKTEST_MODELS = ["rf", "rf_net", "drm", "rf_access", "linear_access", "drm_access", "avg_access",
                    "drm_exact", "drm_access_exact", "avg_access_exact"]
 
@@ -281,7 +255,7 @@ def scoring_model(specs):
     return SCORING_MODEL if SCORING_MODEL in specs else FALLBACK_SCORING_MODEL
 
 
-# ---------------------------------------------------------------- evaluation
+# evaluation
 
 def metrics(y_log, p_log):
     y, p = np.expm1(y_log), np.expm1(p_log)
@@ -316,13 +290,7 @@ def cross_validate(train, specs, y, splitter, groups):
 
 
 def evaluate(train, specs, y=None, schemes=None, mask=None):
-    """Score every spec under the protocol.
-
-    Returns (cv, oof): cv = one row per scheme and model (neighborhood rows averaged over
-    shuffles, with r2_log_sd); oof = out-of-fold log predictions from the first shuffle.
-    mask: optional boolean array; metrics are computed on those rows only (e.g. full-year
-    stations) while training still uses every row.
-    """
+    """Score every spec under the protocol."""
     y = train.log_weekday_riders.to_numpy() if y is None else y
     schemes = schemes or splits(train)
     rows, oof_first = [], None
@@ -354,8 +322,7 @@ def _commit():
 
 
 def log_experiment(cv, experiment, specs, note="", target="log_weekday_riders"):
-    """Append the rows of cv to data/model/results/experiments.csv (replacing earlier rows of the
-    same experiment and model, so re-running an experiment updates it instead of duplicating)."""
+    """Append the rows of cv to data/model/results/experiments.csv."""
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "experiments.csv"
     rows = cv.copy()
@@ -373,7 +340,7 @@ def log_experiment(cv, experiment, specs, note="", target="log_weekday_riders"):
     rows.round(4).to_csv(path, index=False)
 
 
-# ---------------------------------------------------------------- analyses
+# analyses
 
 def importance(train, est, cols, y=None, repeats=5):
     """Permutation importance on held-out neighborhoods (first shuffle), as increase in RMSE (log)."""
@@ -412,8 +379,7 @@ def lines_served(names):
 
 
 def failure_analysis(train, pred_log, y=None):
-    """Bias (mean log error; + = over-predicted) and mean |error| by station size, lines served,
-    borough and closure status; plus the worst misses."""
+    """Bias (mean log error; + = over-predicted) and mean |error| by station size."""
     y = train.log_weekday_riders.to_numpy() if y is None else y
     r = train[["station_complex", "borough", "weekday_riders", "days_with_data"]].copy()
     r["predicted"] = np.round(np.expm1(pred_log))
@@ -444,8 +410,7 @@ def backtest(train, est, cols, ids, y=None):
 
 
 def score_candidates(train, cand, est, cols, y=None):
-    """Fit on every station; predict every candidate hexagon with a 10-90% spread across trees
-    (Random Forest) and rank by new riders = predicted x share of the walk area not near rail."""
+    """Fit on every station; predict every candidate hexagon with a 10-90% spread across trees."""
     y = train.log_weekday_riders.to_numpy() if y is None else y
     final = clone(est).fit(train[cols], y)
     out = cand[["hex_id", "borough", "nta2020", "ntaname", "uncovered_share_subway", "uncovered_share_any_rail",
@@ -454,7 +419,7 @@ def score_candidates(train, cand, est, cols, y=None):
     pred = final.predict(cand[cols])
     out["predicted_riders"] = np.round(np.expm1(pred))
     model = final[-1] if hasattr(final, "steps") else final
-    if isinstance(model, RandomForestRegressor):   # spread across trees (only meaningful for a forest)
+    if isinstance(model, RandomForestRegressor):  # spread across trees (only meaningful for a forest)
         x = final[:-1].transform(cand[cols])
         trees = np.stack([t.predict(x) for t in model.estimators_])
         out["predicted_p10"] = np.round(np.expm1(np.percentile(trees, 10, axis=0)))

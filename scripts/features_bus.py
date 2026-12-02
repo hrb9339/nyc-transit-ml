@@ -1,14 +1,4 @@
-"""Bus service per hexagon: stops, routes and how many buses come on a weekday.
-
-Some places far from the subway have strong bus service (Select Bus Service,
-express buses to Manhattan), and buses feed riders into subway stations. This
-counts, for every hexagon, the bus stops inside it and the buses that stop
-there on one ordinary weekday (a Wednesday), from the MTA's six bus GTFS feeds
-(five NYC Transit borough feeds + MTA Bus Company).
-
-Writes:  data/features/bus.csv
-Usage:   python scripts/features_bus.py
-"""
+"""Bus service per hexagon: stops, routes and how many buses come on a weekday."""
 
 import geopandas as gpd
 import numpy as np
@@ -18,7 +8,7 @@ from scipy.spatial import cKDTree
 from features_common import UTM, hex_centers, load_hexes, write_features
 from gtfs_common import departures, gtfs_zip, parse_day, read
 
-DAY = parse_day("2026-11-18")   # a Wednesday inside every feed's service period
+DAY = parse_day("2026-11-18")  # a Wednesday inside every feed's service period
 PEAK = (7, 10)
 BASE = "https://rrgtfsfeeds.s3.amazonaws.com/"
 FEEDS = {
@@ -50,7 +40,7 @@ def main():
     deps = pd.concat(deps).drop_duplicates(["stop_id", "trip_id"])
     deps["kind"] = deps.route_id.map(route_kind)
 
-    # Only stops with service that day.
+    # Only stops with service that day
     stops = stops[stops.stop_id.isin(deps.stop_id)]
     pts = gpd.GeoDataFrame(stops, geometry=gpd.points_from_xy(stops.stop_lon.astype(float),
                                                               stops.stop_lat.astype(float)), crs="EPSG:4326")
@@ -73,7 +63,7 @@ def main():
         out[c] = out[c].round(1) if "per_hour" in c else out[c].astype(int)
     out["bus_trips_per_km2"] = (out.bus_trips_weekday / hexes.set_index("hex_id").land_km2).round(0)
 
-    # Distance from the center to the nearest served stop (straight line).
+    # Distance from the center to the nearest served stop (straight line)
     c = hex_centers(hexes).to_crs(UTM)
     sp = pts.to_crs(UTM)
     dist = cKDTree(np.column_stack([sp.geometry.x, sp.geometry.y])).query(

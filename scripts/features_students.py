@@ -1,20 +1,4 @@
-"""Students per hexagon: K-12 schools (public, charter, private) and colleges.
-
-Students are the third people count next to residents (demographics.csv) and
-workers (jobs in demographics.csv). Every school and college is a point with an
-enrollment, so the counts are added up directly into the hexagon each point falls in.
-
-  - Public and charter K-12: NCES Common Core of Data (CCD) school directory,
-    2023-24, total enrollment (includes pre-K where the school has it).
-  - Private K-12: NCES Private School Universe Survey (PSS), 2021-22, the latest release.
-  - Colleges: IPEDS Fall 2023 enrollment (all students, EF2023A) minus students
-    enrolled exclusively in distance education (EF2023A_DIST), located at the
-    institution's address (HD2023).
-
-Writes:  data/features/students.csv     one row per hexagon
-         data/students/schools.csv      one row per school or college (the points)
-Usage:   python scripts/features_students.py
-"""
+"""Students per hexagon: K-12 schools (public, charter, private) and colleges."""
 
 import io
 import json
@@ -34,7 +18,7 @@ PSS_PAGE = "https://nces.ed.gov/surveys/pss/pssdata.asp"
 IPEDS = "https://nces.ed.gov/ipeds/datacenter/data/{}.zip"
 IPEDS_PAGE = "https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx"
 CACHE = RAW / "students"
-OPEN_STATUSES = {1, 3, 4, 5, 8}   # CCD school_status: open, new, added, changed agency, reopened
+OPEN_STATUSES = {1, 3, 4, 5, 8}  # CCD school_status: open, new, added, changed agency, reopened
 
 
 def read_zip_csv(name, url):
@@ -102,8 +86,7 @@ def main():
 
     hexes = load_hexes()
     g = gpd.GeoDataFrame(pts, geometry=gpd.points_from_xy(pts.longitude, pts.latitude), crs="EPSG:4326")
-    # Each point goes to the hexagon it falls in; a few waterfront campuses sit just outside the
-    # shoreline-clipped cells, so they take the nearest cell within 300 m.
+    # Each point goes to the hexagon it falls in
     joined = gpd.sjoin_nearest(g.to_crs(UTM), hexes[["hex_id", "geometry"]].to_crs(UTM), how="left",
                                max_distance=300)
     pts["hex_id"] = joined.groupby(level=0).hex_id.first().reindex(pts.index).values

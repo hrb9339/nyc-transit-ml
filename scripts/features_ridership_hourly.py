@@ -1,21 +1,4 @@
-"""Subway ridership by hour of day per station complex, over the last 6 months.
-
-Uses MTA Subway Hourly Ridership (data.ny.gov, Beginning 2025), which counts
-entries (OMNY taps + MetroCard swipes) per station complex per hour. The most
-recent 6 months in the dataset are pulled one day at a time, aggregated on the
-server to one row per complex per hour, and cached in data/raw/ridership/hourly/.
-
-For every complex this averages the entries in each clock hour (0-23) over
-ordinary weekdays (federal holidays dropped), Saturdays and Sundays. A complex's
-average counts only the days it had any ridership, so a station closed for a few
-weeks is not dragged down by the closed days.
-
-This is the time-of-day profile of the model's target. It is not a model input,
-so it is written to data/ridership/, not data/features/.
-
-Writes:  data/ridership/station_hourly.csv  one row per complex and day type, 24 hour columns
-Usage:   python scripts/features_ridership_hourly.py [--months 6]
-"""
+"""Subway ridership by hour of day per station complex, over the last 6 months."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +18,7 @@ HOURS = [f"h{h:02d}" for h in range(24)]
 def latest_day():
     """Last day in the dataset that has its 23:00 hour (i.e. is complete)."""
     mx = soql(DS, {"$select": "max(transit_timestamp) AS mx"}, "_latest_probe.json")
-    (CACHE / "_latest_probe.json").unlink(missing_ok=True)   # never cache "latest"
+    (CACHE / "_latest_probe.json").unlink(missing_ok=True)  # never cache "latest"
     ts = pd.Timestamp(mx.mx.iloc[0])
     return ts.normalize() if ts.hour == 23 else ts.normalize() - pd.Timedelta(days=1)
 
@@ -75,7 +58,7 @@ def main():
     d.loc[dow == 6, "day_type"] = "sunday"
     d = d[~(d.day.isin(holidays) & (d.day_type == "weekday"))]
 
-    # Days each complex was open, per day type, then mean entries per hour over those days.
+    # Days each complex was open, per day type, then mean entries per hour over those days
     open_days = d.groupby(["station_complex_id", "day_type"]).day.nunique().rename("days")
     tot = d.groupby(["station_complex_id", "day_type", "hour"]).riders.sum().unstack("hour", fill_value=0)
     tot = tot.reindex(columns=range(24), fill_value=0)

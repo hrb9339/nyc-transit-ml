@@ -1,16 +1,4 @@
-"""Major destinations per hexagon: places people travel to.
-
-Counts of hospitals, colleges, museums, shopping centers, stadiums, arenas and other trip
-attractors in each hexagon, plus straight-line distance from the hexagon center to
-the nearest hospital and college. Residents and job counts don't fully capture
-these (a hospital or a stadium draws far more visitors than it has workers).
-
-Sources: NYC Facilities Database (most destinations) and PLUTO building classes
-(shopping centers, and the tax lots of major stadiums and arenas). Airports are covered by data/features/landuse.csv.
-
-Writes:  data/features/destinations.csv
-Usage:   python scripts/features_destinations.py
-"""
+"""Major destinations per hexagon: places people travel to."""
 
 import urllib.parse
 
@@ -44,8 +32,7 @@ FACILITIES = {
                        lambda f: f.facsubgrp.eq("PORTS AND FERRY LANDINGS")),
 }
 SHOPPING_CENTER = "K6"  # PLUTO building class
-# Stadiums and arenas with roughly 5,000+ seats, located by their PLUTO tax lot (BBL).
-# Building class Q6 alone is not usable: it also covers small park lots and school ballfields.
+# Stadiums and arenas with roughly 5,000+ seats, located by their PLUTO tax lot (BBL)
 VENUES = {
     "2024930001": "Yankee Stadium",
     "4017870020": "Citi Field",

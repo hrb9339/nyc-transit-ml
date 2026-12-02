@@ -1,25 +1,4 @@
-"""Walking distance to the subway, along real streets and paths.
-
-Straight-line distance makes places across a river, rail yard or expressway look
-closer to a station than they are. This builds the pedestrian network from
-OpenStreetMap and measures, for every hexagon center:
-  - walking distance to the nearest subway entrance (not the station center:
-    entrances are often a block or more away)
-  - how much of the area within an 800 m walk is actually reachable
-  - how many station complexes can be reached within an 800 m walk
-  - street intersection density (a standard walkability measure)
-
-Network: OpenStreetMap ways passing the same filter OSMnx uses for
-network_type="walk" (no motorways, no private or foot=no ways), every way
-walkable in both directions. Distances are along the network plus the
-straight-line hop from the point to its nearest network node.
-
-Writes:  data/features/walk.csv
-         data/raw/walk_graph.npz   network + walking distance from every node to the
-                                   nearest entrance (git-ignored; reused later for
-                                   station catchments)
-Usage:   python scripts/features_walk.py
-"""
+"""Walking distance to the subway, along real streets and paths."""
 
 import heapq
 import re
@@ -46,7 +25,7 @@ WALKSHED_CIRCLE_KM2 = np.pi * (WALK_M / 1000) ** 2
 WALK_CAP_M = 5_000  # an hour+ on foot: not a realistic walk to the subway
 MIN_COMPONENT_NODES = 5_000  # drop tiny disconnected bits (isolated paths, rooftops, piers)
 
-# OSMnx network_type="walk" filter (osmnx/_overpass.py), applied to OSM tags.
+# OSMnx network_type="walk" filter (osmnx/_overpass.py), applied to OSM tags
 EXCLUDED_HIGHWAY = re.compile(
     r"abandoned|bus_guideway|construction|corridor|cycleway|elevator|escalator|motor|motorway|motorway_link"
     r"|^no$|planned|platform|proposed|raceway|razed|rest_area|services")
@@ -96,8 +75,7 @@ def build_network():
 
 
 def main_components(graph):
-    """Nodes in sizable connected pieces. Staten Island is its own piece: it connects to the
-    rest of the city only by expressway bridges, which pedestrians can't use."""
+    """Nodes in sizable connected pieces."""
     _, labels = connected_components(graph, directed=False)
     sizes = np.bincount(labels)
     return sizes[labels] >= MIN_COMPONENT_NODES, int((sizes >= MIN_COMPONENT_NODES).sum())
@@ -143,7 +121,7 @@ def main():
         d, i = tree.query(np.column_stack([px, py]))
         return keep_ids[i], d, px, py
 
-    # Walking distance from every node to the nearest entrance (one multi-source pass).
+    # Walking distance from every node to the nearest entrance (one multi-source pass)
     ent = load_entrances()
     ent_node, ent_snap, ex, ey = snap(ent.entrance_longitude, ent.entrance_latitude)
     print(f"  {len(ent):,} entrances (entry allowed), median snap {np.median(ent_snap):.0f} m")
@@ -156,7 +134,7 @@ def main():
     capped = walk_raw > WALK_CAP_M
     walk_m = np.minimum(walk_raw, WALK_CAP_M)
 
-    # Within an 800 m walk of each center: reachable area and station complexes.
+    # Within an 800 m walk of each center: reachable area and station complexes
     node_complexes = pd.Series(ent.complex_id.values, index=ent_node).groupby(level=0).agg(set)
     shed_km2, complexes, street_km = [], [], []
     for start, hop in zip(h_node, h_snap):
@@ -172,7 +150,7 @@ def main():
         sub = graph[nodes][:, nodes] if len(nodes) else None
         street_km.append(sub.data.sum() / 2 / 1000 if sub is not None else 0.0)
 
-    # Intersection density: nodes where 3+ segments meet, per km² of hexagon land.
+    # Intersection density: nodes where 3+ segments meet, per km² of hexagon land
     degree = np.diff(graph.indptr)
     inter = keep & (degree >= 3)
     hex_utm = hexes.to_crs("EPSG:32618")

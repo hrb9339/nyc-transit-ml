@@ -1,20 +1,4 @@
-"""Join every per-hexagon feature table into one file.
-
-Takes the base grid attributes (borough, land area, stations, 2025 night light)
-and every data/features/<name>.csv, joins them on hex_id, and writes
-data/features/hex_features.csv (plain CSV: the header row, then one row per hexagon).
-
-Run the individual scripts first (or after any of them changes):
-    python scripts/features_neighborhoods.py
-    python scripts/features_landuse.py
-    python scripts/features_destinations.py
-    python scripts/features_ntl_trend.py --project ml-ntl-dataset
-    python scripts/features_proposals.py
-    python scripts/features_walk.py
-    python scripts/features_merge.py
-
-Writes:  data/features/hex_features.csv
-"""
+"""Join every per-hexagon feature table into one file."""
 
 import json
 

@@ -1,25 +1,4 @@
-"""Do our results agree with transit plans made by others? Two external checks.
-
-A. PLANNED LINES (data/proposals.geojson: Interborough Express, Second Avenue Subway Phase 2,
-   Utica Avenue). Are our top candidate sites, the stations picked one at a time, and the
-   highest-need hexagons closer to these alignments than chance? Null = the same number of
-   hexagons drawn at random from the same pool, 20,000 times.
-
-B. THE MTA'S OWN EVALUATION. The MTA 2025-2044 20-Year Needs Assessment, Appendix 06
-   (Comparative Evaluation), forecasts 2045 ridership for each potential expansion project.
-   Every metric is parsed from the PDF's text (no number retyped). Each project inside the
-   five boroughs that adds stations is located from OpenStreetMap: named station
-   intersections, or its alignment (a disused branch, a proposed line). The hexagons whose
-   centers lie within 800 m of that geometry are the project's area. We then ask how our
-   need map and our opportunity scores rate each project's area, and whether projects the
-   MTA forecasts more new riders for also score higher with us.
-
-Writes:  data/model/results/external_planned_lines.csv
-         data/model/results/external_mta_projects.csv   parsed MTA metrics next to our scores
-         data/model/results/external_summary.md
-Usage:   python scripts/validate_external.py   (after gap_score.py; needs data/raw/NewYork.osm.pbf and the
-         MTA PDF, downloaded on first run)
-"""
+"""Do our results agree with transit plans made by others."""
 
 import re
 from datetime import date
@@ -42,9 +21,7 @@ NEAR_M = 800
 DRAWS = 20_000
 SEED = 0
 
-# Projects inside NYC that add stations or a new line, with where they are. `stated` = the location
-# words the MTA document uses; `geometry` = how we locate it. Projects without new access (capacity,
-# yards, busway, Nostrand junction), outside NYC, or without a stated location are listed as skipped.
+# Projects inside NYC that add stations or a new line, with where they are
 PROJECTS = {
     "Interborough Express": dict(page=14, stated="existing freight corridor between Brooklyn and Queens",
                                  geometry=("proposal", "ibx")),
@@ -67,8 +44,7 @@ PROJECTS = {
                                                geometry=("proposal", "utica")),
     "Rockaway Beach Branch Reactivation New York City Transit": dict(
         page=21, stated="6-mile former LIRR right-of-way in Central Queens, up to four new stations",
-        # OSM names only part of the right-of-way; the rest is unnamed disused/abandoned rail, which is the only
-        # disused rail in this Rego Park - Ozone Park corridor.
+        # OSM names only part of the right-of-way
         geometry=("railway", "Rockaway Beach Branch", (-73.862, 40.672, -73.832, 40.726))),
     "Hudson Line to Penn Station": dict(page=12, stated="one potential new station in Harlem (125th Street and Broadway)",
                                         geometry=("intersections", [("Broadway", "West 125th Street")], MANHATTAN)),
@@ -88,7 +64,7 @@ SKIPPED = {
 }
 
 
-# ---------------------------------------------------------------- MTA metrics from the PDF text
+# MTA metrics from the PDF text
 
 def mta_pages():
     if not MTA_PDF.exists():
@@ -110,13 +86,13 @@ def parse_metrics(text):
     }
 
 
-# ---------------------------------------------------------------- locating projects in OpenStreetMap
+# locating projects in OpenStreetMap
 
 class Collector(osmium.SimpleHandler):
     def __init__(self, streets, railways, nodes):
         super().__init__()
         self.streets, self.railways, self.nodes = set(streets), set(railways), set(nodes)
-        self.street_nodes = {s: {} for s in self.streets}     # name -> {node id: (lon, lat)}
+        self.street_nodes = {s: {} for s in self.streets}  # name -> {node id: (lon, lat)}
         self.rail_lines = {r: [] for r in self.railways}
         self.named = {}
 
@@ -164,7 +140,7 @@ def locate(projects):
             for a, b in arg[0]:
                 shared = set(c.street_nodes[a]) & set(c.street_nodes[b])
                 xy = np.array([c.street_nodes[a][k] for k in shared]).reshape(-1, 2)
-                if box is not None:   # the same street names exist in other boroughs
+                if box is not None:  # the same street names exist in other boroughs
                     xy = xy[(xy[:, 0] >= box[0]) & (xy[:, 0] <= box[2]) & (xy[:, 1] >= box[1]) & (xy[:, 1] <= box[3])]
                 if len(xy):
                     pts.append(Point(xy.mean(axis=0)))
@@ -173,7 +149,7 @@ def locate(projects):
             geoms[name] = MultiPoint(pts) if pts else None
         elif kind == "railway":
             lines = [LineString(l) for l in c.rail_lines.get(arg[0], [])]
-            if arg[1]:   # a corridor box: keep named segments in it, plus unnamed disused rail inside it
+            if arg[1]:  # a corridor box: keep named segments in it, plus unnamed disused rail inside it
                 box = shapely.box(*arg[1])
                 lines = [l for l in lines if l.intersects(box)]
                 lines += [l for l in map(LineString, c.rail_lines.get("_unnamed_disused", [])) if box.contains(l)]
@@ -185,7 +161,7 @@ def locate(projects):
     return geoms, notes
 
 
-# ---------------------------------------------------------------- A. planned lines
+# A. planned lines
 
 def planned_lines(cand, gh, prop_hex):
     rng = np.random.default_rng(SEED)
@@ -209,7 +185,7 @@ def planned_lines(cand, gh, prop_hex):
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------- B. MTA projects
+# B. MTA projects
 
 def main():
     pages = mta_pages()
@@ -218,12 +194,12 @@ def main():
     cand = pd.read_csv(OUT / "candidate_predictions.csv")
     prop_hex = pd.read_csv(FEATURES / "proposals.csv")
 
-    # ---- A
+    # A: planned lines
     print("A. planned lines")
     pl = planned_lines(cand, gh, prop_hex)
     pl.round(4).to_csv(OUT / "external_planned_lines.csv", index=False)
 
-    # ---- B: MTA metrics, parsed
+    # B: MTA metrics, parsed
     print("B. MTA projects")
     recs = []
     for name, p in PROJECTS.items():
@@ -267,7 +243,7 @@ def main():
     proj = mta.merge(ours, on="project")
     proj.round(3).to_csv(OUT / "external_mta_projects.csv", index=False)
 
-    # Do the MTA's forecasts and our scores agree across projects?
+    # Do the MTA's forecasts and our scores agree across projects
     ok = proj.dropna(subset=["our_opportunity_pctile"])
     agree = {
         "MTA new daily riders vs our opportunity percentile": spearmanr(ok.new_daily_riders_2045, ok.our_opportunity_pctile),

@@ -1,31 +1,4 @@
-"""Night-time light (NTL) statistics per hexagon, using Google Earth Engine.
-
-Satellite: VIIRS Day/Night Band (Suomi NPP / NOAA-20), ~464 m pixels.
-  - Main:   NOAA/VIIRS/DNB/ANNUAL_V22, latest year, band 'average_masked'
-            (annual composite with fires, aurora, outliers and dim background removed)
-  - Recent: NOAA/VIIRS/DNB/MONTHLY_V1/VCMSLCFG, median of the latest 12 months, band 'avg_rad'
-Units: radiance in nW/cm²/sr.
-
-Per hexagon (land part only, from data/hexgrid_land.geojson):
-  ntl_mean     mean radiance
-  ntl_median   median radiance
-  ntl_max      brightest pixel
-  ntl_sum      "sum of lights" (SOL): radiance summed over pixels, weighted by how
-               much of each pixel falls inside the hexagon (the usual NTL aggregate)
-  pixels       number of pixels covering the land area (fractional)
-  lit_pixels   pixels with radiance > LIT
-  bright_pixels pixels with radiance > BRIGHT
-  ntl_recent_mean / ntl_recent_sum   same, from the recent 12-month median
-
-Writes:
-  data/ntl/viirs_annual_<year>_nyc.tif     raster download (GeoTIFF) for reference
-  data/ntl/viirs_recent12_nyc.tif          recent 12-month median raster
-  data/hexgrid.geojson                     NTL columns added to each hexagon
-
-Usage:
-  earthengine authenticate          (once, opens a browser)
-  python scripts/gee_ntl.py --project YOUR-CLOUD-PROJECT-ID
-"""
+"""Night-time light (NTL) statistics per hexagon, using Google Earth Engine."""
 
 import argparse
 import json
@@ -37,7 +10,7 @@ import ee
 DATA = Path(__file__).resolve().parent.parent / "data"
 OUT = DATA / "ntl"
 NYC_BBOX = [-74.27, 40.48, -73.68, 40.93]  # west, south, east, north
-LIT = 1.0      # nW/cm²/sr: above typical dark background
+LIT = 1.0  # nW/cm²/sr: above typical dark background
 BRIGHT = 50.0  # nW/cm²/sr: dense commercial / high-rise lighting
 
 

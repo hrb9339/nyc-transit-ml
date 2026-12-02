@@ -1,19 +1,4 @@
-"""Who lives in each hexagon: income, cars, how people commute (ACS 5-year).
-
-American Community Survey 2020-2024 5-year estimates, census tract level, from
-the Census Bureau's table-based summary files (no API key needed).
-
-Tracts are much bigger than hexagons in the outer boroughs, so tract numbers
-are spread down to 2020 Census blocks and back up to hexagons:
-  - person counts (people, workers, commuters) in proportion to block population
-  - household counts (households, cars, renters) in proportion to block housing units
-  - a block split across hexagons is divided by area, as in demographics.csv
-Medians (income, rent) can't be added up, so a hexagon gets the average of its
-tracts' medians weighted by the households it took from each tract.
-
-Writes:  data/features/acs.csv
-Usage:   python scripts/features_acs.py
-"""
+"""Who lives in each hexagon: income, cars, how people commute (ACS 5-year)."""
 
 import geopandas as gpd
 import numpy as np
@@ -21,13 +6,13 @@ import pandas as pd
 
 from features_common import RAW, UTM, fetch, load_hexes, write_features
 
-YEAR = 2024   # 2020-2024 5-year
+YEAR = 2024  # 2020-2024 5-year
 SF = f"https://www2.census.gov/programs-surveys/acs/summary_file/{YEAR}/table-based-SF/data/5YRData/acsdt5y{YEAR}-{{t}}.dat"
 SF_PAGE = "https://www.census.gov/programs-surveys/acs/data/summary-file.html"
 BLOCKS = "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_36_tabblock20.zip"
 BLOCKS_PAGE = "https://www.census.gov/cgi-bin/geo/shapefiles/index.php?year=2020&layergroup=Blocks"
 COUNTIES = ["005", "047", "061", "081", "085"]
-MIN_DENOM = 50   # shares are left blank when the hexagon has fewer people/households/workers than this
+MIN_DENOM = 50  # shares are left blank when the hexagon has fewer people/households/workers than this
 
 # Count variables: name -> (table, [estimate columns summed], weight: "pop" or "hu")
 under18 = [3, 4, 5, 6, 27, 28, 29, 30]
@@ -66,13 +51,13 @@ def load_table(t):
     with open(path, encoding="utf-8") as f:
         header = f.readline().rstrip("\n").split("|")
         for line in f:
-            if line.startswith("1400000US36") and line[11:14] in COUNTIES:   # tracts in the five counties
+            if line.startswith("1400000US36") and line[11:14] in COUNTIES:  # tracts in the five counties
                 rows.append(line.rstrip("\n").split("|"))
     df = pd.DataFrame(rows, columns=header)
     df["tract"] = df.GEO_ID.str[-11:]
     est = [c for c in df.columns if "_E" in c]
     df[est] = df[est].apply(pd.to_numeric, errors="coerce")
-    df[est] = df[est].where(df[est] >= 0)   # -666666666 etc. = not available
+    df[est] = df[est].where(df[est] >= 0)  # -666666666 etc. = not available
     return df.set_index("tract")[est]
 
 
@@ -96,14 +81,13 @@ def main():
     blocks = blocks[blocks.COUNTYFP20.isin(COUNTIES)][["GEOID20", "POP20", "HOUSING20", "ALAND20", "geometry"]]
     blocks["tract"] = blocks.GEOID20.str[:11]
 
-    # Share of each tract's people / housing units in each block. Tracts with no block
-    # population (rare) fall back to land area.
+    # Share of each tract's people / housing units in each block
     for col, w in [("POP20", "w_pop"), ("HOUSING20", "w_hu")]:
         tot = blocks.groupby("tract")[col].transform("sum")
         area = blocks.groupby("tract").ALAND20.transform("sum")
         blocks[w] = np.where(tot > 0, blocks[col] / tot.where(tot > 0, 1), blocks.ALAND20 / area.where(area > 0, 1))
 
-    # Split blocks across hexagons by area.
+    # Split blocks across hexagons by area
     hexes = load_hexes()
     b = blocks.to_crs(UTM)
     b["block_m2"] = b.area

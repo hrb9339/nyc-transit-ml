@@ -1,18 +1,4 @@
-"""Build the subway lines, stations and network from MTA data.
-
-The stations place each station complex in a hexagon (build_hexgrid.py), the network gives
-station-to-station travel times (features_midtown.py, features_network.py), and the lines are
-drawn on the report's maps (make_figures.py).
-
-Sources:
-  - MTA static GTFS (track shapes + official route colors)
-    https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip
-  - MTA Subway Stations, data.ny.gov (dataset 39hk-dx4f)
-
-Usage:  python scripts/build_data.py
-Writes: data/subway-lines.geojson, data/subway-stations.geojson,
-        data/network.json (stops, track segments and scheduled station-to-station times)
-"""
+"""Build the subway lines, stations and network from MTA data."""
 
 import csv
 import io
@@ -40,8 +26,7 @@ def read_csv(zf, name):
 def build_lines(zf):
     routes = {r["route_id"]: r for r in read_csv(zf, "routes.txt")}
 
-    # Which shapes each route actually uses. Keep one direction ("N") to avoid
-    # drawing every line twice; fall back to all shapes if a route has none.
+    # Which shapes each route actually uses
     route_shapes = defaultdict(set)
     for t in read_csv(zf, "trips.txt"):
         if t["shape_id"]:
@@ -68,7 +53,7 @@ def build_lines(zf):
                 lines.append(coords)
         if not lines:
             continue
-        # GTFS says white text everywhere; MTA signage uses black on the yellow N/Q/R/W.
+        # GTFS says white text everywhere; MTA signage uses black on the yellow N/Q/R/W
         text_color = "000000" if route["route_color"].upper() == "F6BC26" else (route["route_text_color"] or "FFFFFF")
         features.append({
             "type": "Feature",
@@ -92,7 +77,7 @@ def gtfs_seconds(hms):
 
 
 def nearest_index(coords, lon, lat, start):
-    # Lat ~40.7°: scale longitude so distances are roughly isotropic.
+    # Lat ~40.7°: scale longitude so distances are roughly isotropic
     best, best_d = start, float("inf")
     for i in range(start, len(coords)):
         dx = (coords[i][0] - lon) * 0.758
@@ -104,13 +89,7 @@ def nearest_index(coords, lon, lat, start):
 
 
 def build_network(zf):
-    """Station-to-station track segments: scheduled travel time (used for the travel-time features) and track shape.
-
-    stops:    stop_id (with N/S suffix, as used by the realtime feed) -> [lon, lat, name]
-    segments: "A|B" -> [scheduled travel seconds, [[lon, lat], ...] following the track]
-    shapes:   shape_id -> ordered stop_ids (realtime trip_ids end in a shape_id)
-    pred:     "route|B" -> most common previous stop before B on that route
-    """
+    """Station-to-station track segments: scheduled travel time (used for the travel-time features) and track shape."""
     stops = {
         s["stop_id"]: [round(float(s["stop_lon"]), 5), round(float(s["stop_lat"]), 5), s["stop_name"]]
         for s in read_csv(zf, "stops.txt")
@@ -145,7 +124,7 @@ def build_network(zf):
         if sid and len(sts) > len(shape_stops.get(sid, [])):
             shape_stops[sid] = [s[1] for s in sts]
 
-    # Cut each shape at its stops to get track geometry between consecutive stations.
+    # Cut each shape at its stops to get track geometry between consecutive stations
     geometry = {}
     for sid, seq in shape_stops.items():
         coords = shape_coords.get(sid)

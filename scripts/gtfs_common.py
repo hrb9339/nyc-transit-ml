@@ -25,7 +25,7 @@ def read(zf, table, **kw):
 
 
 def services_on(zf, day: date):
-    """service_ids running on `day` (calendar.txt weekdays + calendar_dates.txt exceptions)."""
+    """Service_ids running on `day` (calendar.txt weekdays + calendar_dates.txt exceptions)."""
     ymd = day.strftime("%Y%m%d")
     active = set()
     cal = read(zf, "calendar")
@@ -42,14 +42,11 @@ def services_on(zf, day: date):
 
 
 def departures(zf, day: date, hours=None):
-    """Stop events on `day`: DataFrame of stop_id, trip_id, route_id, hour.
-
-    `hours` = (start, end) keeps only departures in that clock-hour range.
-    """
+    """Stop events on `day`: DataFrame of stop_id, trip_id, route_id, hour."""
     trips = read(zf, "trips", usecols=["trip_id", "route_id", "service_id"])
     active = services_on(zf, day)
     if not active:
-        # Feeds are republished with new calendars; a fixed sample date can fall outside them.
+        # Feeds are republished with new calendars; a fixed sample date can fall outside them
         fallback = typical_wednesday(zf, day)
         print(f"  {day.isoformat()} is outside this feed's calendar; using {fallback.isoformat()} instead")
         active = services_on(zf, fallback)
@@ -63,8 +60,7 @@ def departures(zf, day: date, hours=None):
 
 
 def typical_wednesday(zf, near: date, span_days=180):
-    """The Wednesday closest to `near` on which the feed runs at least 80% of its busiest Wednesday's
-    services (a normal weekday, not a holiday or a construction weekend)."""
+    """The Wednesday closest to `near` on which the feed runs at least 80% of its busiest Wednesday's services."""
     from datetime import timedelta
     start = near - timedelta(days=span_days)
     weds = [start + timedelta(days=i) for i in range(2 * span_days) if (start + timedelta(days=i)).weekday() == 2]

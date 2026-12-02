@@ -1,34 +1,4 @@
-"""Transit gaps: where many people are poorly served (need), and where a new station would
-add the most riders (opportunity), at night and in the weekday daytime, plus a sequence
-of new stations picked one at a time.
-
-NEED (descriptive, every hexagon; the proposal's Transit Gap Score)
-  people:  night   Pop_night = R
-           day     Pop_day   = W + S + a·R   (a = share of residents near home by day, default 0.5)
-  access deficit f(d) from the walk to the nearest subway entrance d (data/features/walk.csv):
-           0 within 400 m, rising linearly to 1 at 1,200 m and beyond
-  gap_need_<window> = people x f(d), per km² of land: people per km² who live / are more
-           than a comfortable walk from the subway
-
-OPPORTUNITY (model, candidate hexagons)
-  The scoring model (modeling.SCORING_MODEL) is trained on each time-window target
-  (mean weekday entries per station complex in that window, data/ridership/station_hourly.csv,
-  last 6 months) and on the 2025 daily target; each is scored with the same neighborhood /
-  borough holdout and logged to experiments.csv. A candidate's new riders in a window =
-  predicted riders x share of its 800 m walk area not already near rail.
-
-PICKING STATIONS ONE AT A TIME (daily target)
-  Take the eligible candidate with the most new riders; count its 800 m walk area as served
-  (others' uncovered share shrinks by the overlap) and add it as a station (others' nearby-
-  station competition features change, so they are re-predicted); repeat.
-
-Writes data/model/results/:
-  gap_hexes.csv     every hexagon: people, walk, need per window, and for candidates
-                    predicted / new riders per window and pick order
-  gap_picks.csv     the stations picked one at a time
-  gap_summary.md    window model scores, top needs, top opportunities, picks
-Usage:   python scripts/gap_score.py [--picks 10] [--a 0.5]
-"""
+"""Transit gaps: where many people are poorly served."""
 
 import argparse
 from datetime import date
@@ -47,7 +17,7 @@ from features_common import DATA, FEATURES, RAW
 from modeling import OUT, evaluate, experiments, load_data, log_experiment, scoring_model
 
 to_utm = Transformer.from_crs("EPSG:4326", "EPSG:32618", always_xy=True).transform
-WINDOWS = {   # weekday clock hours
+WINDOWS = {  # weekday clock hours
     "am_peak": range(6, 10), "midday": range(10, 16), "pm_peak": range(16, 20),
     "night": [*range(20, 24), *range(0, 6)], "day": range(6, 20),
 }
@@ -79,7 +49,7 @@ def main():
     SCORING_MODEL = scoring_model(specs)
     est, cols = specs[SCORING_MODEL]
 
-    # ---------------- opportunity: one model per time window
+    # opportunity: one model per time window
     targets = window_targets(train)
     windows = {"daily_2025": train.log_weekday_riders.to_numpy(),
                **{w: np.log1p(targets[w].to_numpy()) for w in WINDOWS}}
@@ -101,7 +71,7 @@ def main():
     cand["eligible"] = ((cand.nonresidential_nta != 1) & (cand.share_unbuilt_unlivable <= 0.5)
                         & (cand.extrapolation == 0)).astype(int)
 
-    # ---------------- picking stations one at a time (daily target)
+    # picking stations one at a time (daily target)
     g = np.load(RAW / "walk_graph.npz")
     x, y, keep = g["x"], g["y"], g["in_main"]
     graph = csr_matrix((g["data"], g["indices"], g["indptr"]), shape=(len(x), len(x)))
@@ -123,7 +93,7 @@ def main():
     served = None
     picks, px, py = [], [], []
     for k in range(1, args.picks + 1):
-        if px:   # new stations change their neighbours' competition features: re-predict
+        if px:  # new stations change their neighbours' competition features: re-predict
             allx, ally = np.append(sx, px), np.append(sy, py)
             live["other_stations_1km"], live["nearest_other_station_m"] = competition(cx, cy, allx, ally, False)
             pred = np.expm1(final.predict(live[cols]))
@@ -147,7 +117,7 @@ def main():
     pick_df.to_csv(OUT / "gap_picks.csv", index=False)
     cand["pick"] = cand.hex_id.map(dict(zip(pick_df.hex_id, pick_df.pick)))
 
-    # ---------------- need: every hexagon, night and day
+    # need: every hexagon, night and day
     demo = pd.read_csv(FEATURES / "demographics.csv")
     stud = pd.read_csv(FEATURES / "students.csv")[["hex_id", "students"]]
     walk = pd.read_csv(FEATURES / "walk.csv")[["hex_id", "walk_to_entrance_m"]]
@@ -165,7 +135,7 @@ def main():
     hx = hx.merge(cand[keepc], on="hex_id", how="left")
     hx.to_csv(OUT / "gap_hexes.csv", index=False)
 
-    # ---------------- summary
+    # summary
     nb = scores[scores.scheme == "neighborhood_5fold"].set_index("window")
     lobo = scores[scores.scheme == "leave_one_borough_out"].set_index("window")
     tab = pd.DataFrame({"share_of_weekday_entries": None, "r2_neighborhoods": nb.r2_log,

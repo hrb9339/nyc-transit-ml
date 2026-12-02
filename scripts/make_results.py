@@ -1,19 +1,4 @@
-"""results.csv: the project's two main results in one file.
-
-Every row has a `table` column saying which result it belongs to:
-
-  table = model_comparison   one row per model (27): what kind of model it is, which features it
-                             sees, its held-out scores and its back-tests on real new stations.
-                             From cv_metrics.csv and backtests.csv (notebooks/02_ridership_model.ipynb).
-  table = site_prediction    one row per candidate site (hexagon without a station): predicted
-                             riders, its 90% range, new riders, ranks and the final verdict.
-                             From final_ranking.csv (scripts/uncertainty_qrf.py).
-
-Columns that don't apply to a row are left empty. Filter on `table` to get one result, e.g. in pandas:
-    pd.read_csv("results.csv").query("table == 'model_comparison'").dropna(axis=1, how="all")
-
-Usage:   python scripts/make_results.py   (after notebooks/02_ridership_model.ipynb and uncertainty_qrf.py)
-"""
+"""Results.csv: the project's two main results in one file."""
 
 import pandas as pd
 
